@@ -41,7 +41,7 @@ python -m pytest
 ```
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
-- Notes: —
+- Status: Done
+- Commits: e5ef54b (verify frontend foundation), plus setup docs update
+- Verification: Frontend built successfully (`npm run build`), Backend pytest passed (1 passed in 0.34s)
+- Notes: Node v24.13.1, npm 11.8.0, Python 3.11.9 verified. Removed unused imports in frontend/src/App.tsx.

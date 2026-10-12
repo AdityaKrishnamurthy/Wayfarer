@@ -4,7 +4,7 @@ Execution order is sequential. Update status and evidence as each plan progresse
 
 | Plan | Milestone | Status | Depends on |
 |---|---|---|---|
-| 001 | Foundation, repository conventions, runnable skeleton | Ready | — |
+| 001 | Foundation, repository conventions, runnable skeleton | Done | — |
 | 002 | Design system, responsive app shell, theme persistence | Ready | 001 |
 | 003 | Backend contracts, persistence, trip lifecycle | Planned | 001 |
 | 004 | Preference parsing and trip brief confirmation | Planned | 003 |
