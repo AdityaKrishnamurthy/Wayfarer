@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight, Plane, Hotel, MapPin, CalendarDays, Wallet,
-  Compass, Sun, Moon, Sparkles, ChevronRight, Clock3, ShieldCheck,
-  CircleCheck, CircleDashed, SlidersHorizontal, Plus, Menu,
+  Compass, Sun, Moon, Sparkles, ChevronRight, ShieldCheck,
+  CircleCheck, CircleDashed,
 } from 'lucide-react'
 
 type Theme = 'light' | 'dark'
