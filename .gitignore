@@ -12,6 +12,8 @@ __pycache__/
 .coverage
 htmlcov/
 *.py[cod]
+*.db
+*.sqlite3
 .DS_Store
 .idea/
 .vscode/

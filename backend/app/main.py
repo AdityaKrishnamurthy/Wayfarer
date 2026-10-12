@@ -1,5 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.encoders import jsonable_encoder
+from .api.v1 import v1_router
+from .schemas.common import APIError, ErrorCode
 
 app = FastAPI(
     title="Wayfarer API",
@@ -9,11 +14,24 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content=APIError(
+            code=ErrorCode.VALIDATION_ERROR,
+            message="Request validation failed",
+            details=jsonable_encoder(exc.errors())
+        ).model_dump()
+    )
+
+app.include_router(v1_router)
 
 
 @app.get("/health", tags=["health"])
@@ -27,10 +45,3 @@ async def health():
     }
 
 
-@app.get("/api/v1", tags=["meta"])
-async def api_root():
-    return {
-        "name": "Wayfarer API",
-        "status": "scaffold",
-        "message": "Trip planning endpoints are implemented in the numbered milestones.",
-    }

@@ -1,0 +1,130 @@
+import uuid
+from typing import List
+from fastapi import APIRouter, HTTPException, Depends, status
+from ...schemas import (
+    TripBriefCreate,
+    TripBriefUpdate,
+    TripBrief,
+    TripPlan,
+    TripListItem,
+    APIError,
+    ErrorCode,
+)
+from ...db import TripRepository, get_trip_repository
+
+router = APIRouter(prefix="/trips", tags=["trips"])
+
+
+@router.post(
+    "",
+    response_model=TripPlan,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a new trip brief"
+)
+async def create_trip(
+    payload: TripBriefCreate,
+    repo: TripRepository = Depends(get_trip_repository)
+):
+    trip_id = f"trip_{uuid.uuid4().hex[:12]}"
+    brief = TripBrief(
+        id=trip_id,
+        **payload.model_dump(),
+        confirmed_by_user=False
+    )
+    plan = TripPlan(
+        trip_id=trip_id,
+        brief=brief,
+    )
+    return repo.save_trip(plan)
+
+
+@router.get(
+    "",
+    response_model=List[TripListItem],
+    summary="List all trips"
+)
+async def list_trips(
+    repo: TripRepository = Depends(get_trip_repository)
+):
+    return repo.list_trips()
+
+
+@router.get(
+    "/{trip_id}",
+    response_model=TripPlan,
+    summary="Get trip plan by ID"
+)
+async def get_trip(
+    trip_id: str,
+    repo: TripRepository = Depends(get_trip_repository)
+):
+    trip = repo.get_trip(trip_id)
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": ErrorCode.NOT_FOUND.value, "message": f"Trip {trip_id} not found"}
+        )
+    return trip
+
+
+@router.put(
+    "/{trip_id}",
+    response_model=TripPlan,
+    summary="Update trip brief"
+)
+async def update_trip(
+    trip_id: str,
+    payload: TripBriefUpdate,
+    repo: TripRepository = Depends(get_trip_repository)
+):
+    trip = repo.get_trip(trip_id)
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": ErrorCode.NOT_FOUND.value, "message": f"Trip {trip_id} not found"}
+        )
+
+    update_data = payload.model_dump(exclude_unset=True)
+    current_brief_data = trip.brief.model_dump()
+    current_brief_data.update(update_data)
+
+    # Revalidate full brief
+    updated_brief = TripBrief.model_validate(current_brief_data)
+    trip.brief = updated_brief
+    return repo.save_trip(trip)
+
+
+@router.post(
+    "/{trip_id}/confirm",
+    response_model=TripPlan,
+    summary="Confirm trip brief before starting agent research"
+)
+async def confirm_trip_brief(
+    trip_id: str,
+    repo: TripRepository = Depends(get_trip_repository)
+):
+    trip = repo.get_trip(trip_id)
+    if not trip:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": ErrorCode.NOT_FOUND.value, "message": f"Trip {trip_id} not found"}
+        )
+    trip.brief.confirmed_by_user = True
+    return repo.save_trip(trip)
+
+
+@router.delete(
+    "/{trip_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a trip"
+)
+async def delete_trip(
+    trip_id: str,
+    repo: TripRepository = Depends(get_trip_repository)
+):
+    deleted = repo.delete_trip(trip_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": ErrorCode.NOT_FOUND.value, "message": f"Trip {trip_id} not found"}
+        )

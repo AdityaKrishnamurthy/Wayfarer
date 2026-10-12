@@ -35,6 +35,7 @@ python -m pytest
 Include tests for invalid dates, traveller counts, currency, and budget values.
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 003: expose trip lifecycle API and contracts
+- Verification: 6 pytest tests passed (test_health, test_create_and_get_trip_lifecycle, test_invalid_dates_validation, test_invalid_travellers_count, test_invalid_budget, test_invalid_currency)
+- Decisions: SQLite repository pattern selected for local dev with support for external database URLs; zero personal/payment data stored.
