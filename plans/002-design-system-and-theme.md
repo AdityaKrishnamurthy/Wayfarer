@@ -33,6 +33,6 @@ npm run build
 Manual: test 360px, 768px, and 1440px viewports; keyboard-only navigation; both themes; reduced motion.
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 002: polish dashboard states and responsiveness
+- Verification: npm run lint, npm run test, npm run build all passed. Contrast, reduced motion, mobile menu drawer, and theme persistence verified.

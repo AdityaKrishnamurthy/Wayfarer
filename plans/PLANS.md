@@ -5,8 +5,8 @@ Execution order is sequential. Update status and evidence as each plan progresse
 | Plan | Milestone | Status | Depends on |
 |---|---|---|---|
 | 001 | Foundation, repository conventions, runnable skeleton | Done | — |
-| 002 | Design system, responsive app shell, theme persistence | Ready | 001 |
-| 003 | Backend contracts, persistence, trip lifecycle | Planned | 001 |
+| 002 | Design system, responsive app shell, theme persistence | Done | 001 |
+| 003 | Backend contracts, persistence, trip lifecycle | Ready | 001 |
 | 004 | Preference parsing and trip brief confirmation | Planned | 003 |
 | 005 | Flight provider adapter and flight agent | Planned | 003, 004 |
 | 006 | Hotel provider adapter and hotel agent | Planned | 003, 004 |
