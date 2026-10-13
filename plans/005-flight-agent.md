@@ -35,6 +35,7 @@ python -m pytest
 Live smoke test only when credentials are configured; never make the test suite depend on live API availability.
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 005: add flight provider adapter and flight agent
+- Verification: 13 pytest tests passed. Verified DemoFlightAdapter with Freshness.DEMO, Amadeus unconfigured safety check, and FlightAgent constraint-based ranking.
+- Decisions: Integrated Amadeus Self-Service specification as live candidate with Demo fallback for offline/demo operations.
