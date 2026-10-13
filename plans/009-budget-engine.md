@@ -35,6 +35,6 @@ python -m pytest
 ```
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 009: add budget optimization agent
+- Verification: 23 pytest tests passed. Verified exact decimal rounding, itemized subtotal summation, contingency allowances, and over/under-budget trade-off proposals.
