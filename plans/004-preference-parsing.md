@@ -35,6 +35,6 @@ python -m pytest
 Test date ranges, flexible dates, missing origin, multiple travellers, budget/currency, contradictory constraints.
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 004: support trip brief confirmation
+- Verification: 10 pytest tests passed. Tested natural-language intake, missing origin/budget/dates surfacing in unresolved_fields & clarifying_questions, and deterministic fallback parsing.

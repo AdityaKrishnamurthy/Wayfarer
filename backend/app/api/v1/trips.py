@@ -7,12 +7,27 @@ from ...schemas import (
     TripBrief,
     TripPlan,
     TripListItem,
+    ParsedPreferenceResult,
+    ParsePreferenceRequest,
     APIError,
     ErrorCode,
 )
 from ...db import TripRepository, get_trip_repository
+from ...services.preference_parser import PreferenceParserService, get_preference_parser_service
 
 router = APIRouter(prefix="/trips", tags=["trips"])
+
+
+@router.post(
+    "/parse-preference",
+    response_model=ParsedPreferenceResult,
+    summary="Parse natural-language trip prompt into structured brief"
+)
+async def parse_preference(
+    payload: ParsePreferenceRequest,
+    parser: PreferenceParserService = Depends(get_preference_parser_service)
+):
+    return await parser.parse(payload.prompt)
 
 
 @router.post(

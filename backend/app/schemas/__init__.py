@@ -8,6 +8,8 @@ from .budget import BudgetItem, BudgetSummary
 from .envelope import AgentStatus, AgentResultEnvelope
 from .trip import TripPlan, TripListItem
 
+from .preferences import ParsedPreferenceResult, ParsePreferenceRequest
+
 __all__ = [
     "Freshness",
     "ProviderSource",
@@ -18,6 +20,8 @@ __all__ = [
     "TripBriefCreate",
     "TripBriefUpdate",
     "TripBrief",
+    "ParsedPreferenceResult",
+    "ParsePreferenceRequest",
     "FlightOption",
     "FlightSegment",
     "HotelOption",
