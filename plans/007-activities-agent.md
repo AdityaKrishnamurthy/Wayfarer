@@ -32,6 +32,7 @@ python -m pytest
 ```
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 007: add destination activities agent
+- Verification: 20 pytest tests passed. Verified DemoActivitiesAdapter with Freshness.DEMO, interest-based relevance ranking, duplicate place filtering, and OpenTripMap unconfigured safety check.
+- Decisions: Documented OpenTripMap/Google Places provider criteria; implemented Demo adapter and OpenTripMap live adapter shell.

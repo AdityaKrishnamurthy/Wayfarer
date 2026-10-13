@@ -10,8 +10,8 @@ Execution order is sequential. Update status and evidence as each plan progresse
 | 004 | Preference parsing and trip brief confirmation | Done | 003 |
 | 005 | Flight provider adapter and flight agent | Done | 003, 004 |
 | 006 | Hotel provider adapter and hotel agent | Done | 003, 004 |
-| 007 | Activities and destination research agent | Ready | 003, 004 |
-| 008 | Itinerary construction agent | Planned | 005, 006, 007 |
+| 007 | Activities and destination research agent | Done | 003, 004 |
+| 008 | Itinerary construction agent | Ready | 005, 006, 007 |
 | 009 | Deterministic budget engine and budget agent | Planned | 005, 006, 007, 008 |
 | 010 | Multi-agent orchestration, progress, partial failure | Planned | 004–009 |
 | 011 | Trip workspace UI and end-to-end integration | Planned | 002, 010 |
