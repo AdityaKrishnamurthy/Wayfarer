@@ -33,6 +33,7 @@ python -m pytest
 ```
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 006: add hotel provider adapter and hotel agent
+- Verification: 16 pytest tests passed. Verified DemoHotelAdapter nightly vs total stay arithmetic, rating and amenity ranking, and Amadeus unconfigured safety envelope.
+- Decisions: Documented partner requirements for live booking systems; built robust Demo adapter with Freshness.DEMO and Amadeus live structure.
