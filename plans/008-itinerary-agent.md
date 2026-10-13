@@ -30,6 +30,6 @@ python -m pytest
 ```
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 008: build itinerary planning agent
+- Verification: 21 pytest tests passed. Verified ItineraryAgent date alignment, arrival/departure logistics handling, duplicate prevention, and estimated transfer labelling.
