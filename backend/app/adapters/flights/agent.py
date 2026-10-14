@@ -7,7 +7,7 @@ from ...schemas import (
 )
 from .base import FlightProvider
 from .demo import DemoFlightAdapter
-from .amadeus import AmadeusFlightAdapter
+from .duffel import DuffelFlightAdapter
 
 
 class FlightAgent:
@@ -15,8 +15,8 @@ class FlightAgent:
         if provider:
             self.provider = provider
         else:
-            amadeus = AmadeusFlightAdapter()
-            self.provider = amadeus if amadeus.is_configured() else DemoFlightAdapter()
+            duffel = DuffelFlightAdapter()
+            self.provider = duffel if duffel.is_configured() else DemoFlightAdapter()
 
     async def execute(self, brief: TripBrief) -> AgentResultEnvelope[List[FlightOption]]:
         envelope = await self.provider.search_flights(

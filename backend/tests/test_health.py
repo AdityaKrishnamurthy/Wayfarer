@@ -20,4 +20,4 @@ def test_readiness_reports_component_health():
     assert body["status"] == "ready"
     assert body["database"] == "connected"
     assert "llm_configured" in body
-    assert "amadeus_configured" in body
+    assert "flights_duffel" in body["providers_configured"]

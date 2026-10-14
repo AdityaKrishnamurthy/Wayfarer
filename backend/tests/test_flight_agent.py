@@ -1,7 +1,7 @@
 import pytest
 from datetime import date
 from app.schemas import TripBrief, Currency, TravelPace, Freshness, AgentStatus
-from app.adapters.flights import DemoFlightAdapter, AmadeusFlightAdapter, FlightAgent
+from app.adapters.flights import DemoFlightAdapter, DuffelFlightAdapter, FlightAgent
 
 
 @pytest.fixture
@@ -53,10 +53,9 @@ def test_flight_agent_ranking(sample_brief):
     assert first.stops == 0
 
 
-def test_amadeus_adapter_unconfigured_safety():
-    adapter = AmadeusFlightAdapter()
-    adapter.client_id = None
-    adapter.client_secret = None
+def test_duffel_adapter_unconfigured_safety():
+    adapter = DuffelFlightAdapter()
+    adapter.access_token = None
     import asyncio
     res = asyncio.run(adapter.search_flights(
         origin="LHR",

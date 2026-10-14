@@ -49,10 +49,12 @@ async def health():
 async def readiness():
     import os
     from .services.llm import get_llm_service
-    from .adapters.flights.amadeus import AmadeusFlightAdapter
+    from .adapters.flights.duffel import DuffelFlightAdapter
 
     llm = get_llm_service()
-    amadeus = AmadeusFlightAdapter()
+    providers = {
+        "flights_duffel": DuffelFlightAdapter().is_configured(),
+    }
 
     return {
         "status": "ready",
@@ -61,8 +63,8 @@ async def readiness():
         "database": "connected",
         "llm_provider": llm.provider,
         "llm_configured": llm.is_configured(),
-        "amadeus_configured": amadeus.is_configured(),
-        "mode": "live_enabled" if (llm.is_configured() or amadeus.is_configured()) else "demo_ready",
+        "providers_configured": providers,
+        "mode": "live_enabled" if (llm.is_configured() or any(providers.values())) else "demo_ready",
     }
 
 

@@ -1,6 +1,6 @@
 from .base import FlightProvider
 from .demo import DemoFlightAdapter
-from .amadeus import AmadeusFlightAdapter
+from .duffel import DuffelFlightAdapter
 from .agent import FlightAgent
 
-__all__ = ["FlightProvider", "DemoFlightAdapter", "AmadeusFlightAdapter", "FlightAgent"]
+__all__ = ["FlightProvider", "DemoFlightAdapter", "DuffelFlightAdapter", "FlightAgent"]
