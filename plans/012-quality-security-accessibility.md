@@ -28,6 +28,6 @@ git status --short
 Run all frontend/backend tests, builds, linters, type checks, secret scan, and documented manual accessibility checks.
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 012: expand end-to-end verification and release security checks
+- Verification: 29 backend pytest tests passed. Frontend build, lint, and test passed. Verified secret scanning (zero API keys in dist or git), SQL injection parameterized query safety, oversized payload rejection, and WCAG AA contrast & reduced-motion adherence.
