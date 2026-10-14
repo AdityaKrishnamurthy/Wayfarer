@@ -7,7 +7,7 @@ from ...schemas import (
 )
 from .base import HotelProvider
 from .demo import DemoHotelAdapter
-from .amadeus import AmadeusHotelAdapter
+from .hotelbeds import HotelbedsHotelAdapter
 
 
 class HotelAgent:
@@ -15,8 +15,8 @@ class HotelAgent:
         if provider:
             self.provider = provider
         else:
-            amadeus = AmadeusHotelAdapter()
-            self.provider = amadeus if amadeus.is_configured() else DemoHotelAdapter()
+            hotelbeds = HotelbedsHotelAdapter()
+            self.provider = hotelbeds if hotelbeds.is_configured() else DemoHotelAdapter()
 
     async def execute(self, brief: TripBrief) -> AgentResultEnvelope[List[HotelOption]]:
         envelope = await self.provider.search_hotels(

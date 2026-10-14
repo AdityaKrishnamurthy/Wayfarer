@@ -198,13 +198,13 @@ class DuffelFlightAdapter(FlightProvider):
         normalized: List[FlightOption] = []
         skipped_currency = set()
         for offer in payload.get("offers") or []:
+            offer_currency = offer.get("total_currency") if isinstance(offer, dict) else None
+            if offer_currency and offer_currency != currency.value:
+                skipped_currency.add(str(offer_currency))
+                continue
             option = self._normalize(offer, live_mode, verify_url)
-            if option is None:
-                continue
-            if option.currency != currency:
-                skipped_currency.add(option.currency.value)
-                continue
-            normalized.append(option)
+            if option is not None:
+                normalized.append(option)
 
         normalized.sort(key=lambda o: o.price)
         normalized = normalized[:MAX_OPTIONS]

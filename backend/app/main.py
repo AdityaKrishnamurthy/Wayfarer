@@ -50,10 +50,12 @@ async def readiness():
     import os
     from .services.llm import get_llm_service
     from .adapters.flights.duffel import DuffelFlightAdapter
+    from .adapters.hotels.hotelbeds import HotelbedsHotelAdapter
 
     llm = get_llm_service()
     providers = {
         "flights_duffel": DuffelFlightAdapter().is_configured(),
+        "hotels_hotelbeds": HotelbedsHotelAdapter().is_configured(),
     }
 
     return {

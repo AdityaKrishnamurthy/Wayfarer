@@ -1,7 +1,7 @@
 import pytest
 from datetime import date
 from app.schemas import TripBrief, Currency, TravelPace, Freshness, AgentStatus
-from app.adapters.hotels import DemoHotelAdapter, AmadeusHotelAdapter, HotelAgent
+from app.adapters.hotels import DemoHotelAdapter, HotelbedsHotelAdapter, HotelAgent
 
 
 @pytest.fixture
@@ -54,10 +54,10 @@ def test_hotel_agent_ranking(sample_brief):
     assert res.data[0].rating is not None
 
 
-def test_amadeus_hotel_unconfigured_safety():
-    adapter = AmadeusHotelAdapter()
-    adapter.client_id = None
-    adapter.client_secret = None
+def test_hotelbeds_unconfigured_safety():
+    adapter = HotelbedsHotelAdapter()
+    adapter.api_key = None
+    adapter.secret = None
     import asyncio
     res = asyncio.run(adapter.search_hotels(
         destination="Kyoto",

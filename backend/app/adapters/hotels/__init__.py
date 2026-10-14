@@ -1,6 +1,6 @@
 from .base import HotelProvider
 from .demo import DemoHotelAdapter
-from .amadeus import AmadeusHotelAdapter
+from .hotelbeds import HotelbedsHotelAdapter
 from .agent import HotelAgent
 
-__all__ = ["HotelProvider", "DemoHotelAdapter", "AmadeusHotelAdapter", "HotelAgent"]
+__all__ = ["HotelProvider", "DemoHotelAdapter", "HotelbedsHotelAdapter", "HotelAgent"]

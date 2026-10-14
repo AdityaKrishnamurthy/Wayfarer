@@ -21,3 +21,4 @@ def test_readiness_reports_component_health():
     assert body["database"] == "connected"
     assert "llm_configured" in body
     assert "flights_duffel" in body["providers_configured"]
+    assert "hotels_hotelbeds" in body["providers_configured"]
