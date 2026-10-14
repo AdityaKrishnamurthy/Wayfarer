@@ -51,11 +51,13 @@ async def readiness():
     from .services.llm import get_llm_service
     from .adapters.flights.duffel import DuffelFlightAdapter
     from .adapters.hotels.hotelbeds import HotelbedsHotelAdapter
+    from .adapters.activities.opentripmap import OpenTripMapAdapter
 
     llm = get_llm_service()
     providers = {
         "flights_duffel": DuffelFlightAdapter().is_configured(),
         "hotels_hotelbeds": HotelbedsHotelAdapter().is_configured(),
+        "activities_opentripmap": OpenTripMapAdapter().is_configured(),
     }
 
     return {

@@ -9,6 +9,7 @@ from ...schemas import (
     BudgetSummary,
     BudgetItem,
     Currency,
+    Freshness,
 )
 
 
@@ -39,7 +40,7 @@ class BudgetEngine:
                     description=f"{selected_flight.airline} ({selected_flight.flight_number}) - {selected_flight.departure_airport} to {selected_flight.arrival_airport}",
                     amount=float(flight_cost_dec),
                     currency=brief.currency,
-                    is_estimated=False,
+                    is_estimated=selected_flight.source.freshness != Freshness.LIVE,
                 )
             )
 
@@ -53,7 +54,7 @@ class BudgetEngine:
                     description=f"{selected_hotel.name} ({selected_hotel.nights} nights @ {selected_hotel.price_per_night:.2f}/night)",
                     amount=float(hotel_cost_dec),
                     currency=brief.currency,
-                    is_estimated=False,
+                    is_estimated=selected_hotel.source.freshness != Freshness.LIVE,
                 )
             )
 
@@ -76,10 +77,10 @@ class BudgetEngine:
             items.append(
                 BudgetItem(
                     category="activities",
-                    description=f"{act.title} ({act.category})",
+                    description=f"{act.title} ({act.category})" + ("" if act.cost_known else " - admission price not listed"),
                     amount=float(act_cost),
                     currency=brief.currency,
-                    is_estimated=(act.cost == 0.0),
+                    is_estimated=(not act.cost_known) or act.cost == 0.0 or act.source.freshness != Freshness.LIVE,
                 )
             )
 
