@@ -34,6 +34,6 @@ npm run build
 Plus backend integration tests and manual end-to-end flow.
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 011: build itinerary and budget workspace
+- Verification: Frontend built successfully (`npm run lint`, `npm run test`, `npm run build`), 26 backend pytest tests passed. Tested natural language intake with Groq AI parser, user confirmation gating, multi-agent status hub, comparison grids for flights/stays/activities with provenance badges, day-by-day timeline, and deterministic budget table.

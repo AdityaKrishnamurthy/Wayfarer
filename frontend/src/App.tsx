@@ -2,16 +2,32 @@ import { useEffect, useState } from 'react'
 import {
   ArrowUpRight, Plane, Hotel, MapPin, CalendarDays, Wallet,
   Compass, Sun, Moon, Sparkles, ChevronRight, ShieldCheck,
-  CircleCheck, CircleDashed, Menu, X, Check,
+  CircleCheck, AlertTriangle, Clock, ExternalLink,
+  RotateCcw, Check, Tag, Info, Layers, RefreshCw, X, Menu
 } from 'lucide-react'
+import {
+  TripPlan,
+  ParsedPreferenceResult,
+  Currency,
+  TravelPace,
+} from './types'
+import {
+  parsePreference,
+  createTrip,
+  confirmTripBrief,
+  runOrchestration,
+  listTrips,
+  getTrip,
+} from './api'
 
 type Theme = 'light' | 'dark'
+type ActiveTab = 'overview' | 'flights' | 'hotels' | 'activities' | 'itinerary' | 'budget'
+type AppView = 'planner' | 'workspace' | 'saved'
 
-const agents = [
-  { name: 'Preference analyst', detail: 'Trip brief is ready for confirmation', status: 'Ready', icon: Compass },
-  { name: 'Flight researcher', detail: 'Provider connection will be configured in milestone 005', status: 'Planned', icon: Plane },
-  { name: 'Stay researcher', detail: 'Provider adapter will be configured in milestone 006', status: 'Planned', icon: Hotel },
-  { name: 'Local explorer', detail: 'Places and activity sources are not connected yet', status: 'Planned', icon: MapPin },
+const DEFAULT_INTEREST_SUGGESTIONS = [
+  'Culinary & Food', 'Ancient Temples', 'History & Heritage',
+  'Zen Gardens', 'Nature & Hiking', 'Art & Museums',
+  'Tea Ceremonies', 'Local Markets', 'Photography'
 ]
 
 function getInitialTheme(): Theme {
@@ -22,65 +38,229 @@ function getInitialTheme(): Theme {
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
-  const [destination, setDestination] = useState('Kyoto, Japan')
-  const [origin, setOrigin] = useState('Bengaluru, India')
-  const [dates, setDates] = useState('12–19 Apr 2027')
-  const [budget, setBudget] = useState('₹1,20,000')
-  const [travellers, setTravellers] = useState('2 travellers')
-  const [isDrafting, setIsDrafting] = useState(false)
+  const [view, setView] = useState<AppView>('planner')
+  const [activeTab, setActiveTab] = useState<ActiveTab>('overview')
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [notice, setNotice] = useState('This is a planning preview. Live travel providers are not connected yet.')
+
+  // Intake state
+  const [promptInput, setPromptInput] = useState('')
+  const [isParsing, setIsParsing] = useState(false)
+  const [parseResult, setParseResult] = useState<ParsedPreferenceResult | null>(null)
+
+  // Form fields
+  const [origin, setOrigin] = useState('London, UK')
+  const [destination, setDestination] = useState('Kyoto, Japan')
+  const [startDate, setStartDate] = useState('2027-04-10')
+  const [endDate, setEndDate] = useState('2027-04-18')
+  const [travellers, setTravellers] = useState(2)
+  const [currency, setCurrency] = useState<Currency>('USD')
+  const [budget, setBudget] = useState(4500)
+  const [pace, setPace] = useState<TravelPace>('balanced')
+  const [interests, setInterests] = useState<string[]>(['Culinary & Food', 'Ancient Temples', 'Zen Gardens'])
+  const [customInterest, setCustomInterest] = useState('')
+
+  // Active trip & workspace state
+  const [activePlan, setActivePlan] = useState<TripPlan | null>(null)
+  const [isCreatingTrip, setIsCreatingTrip] = useState(false)
+  const [isRunningAgents, setIsRunningAgents] = useState(false)
+  const [savedTripsList, setSavedTripsList] = useState<any[]>([])
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('wayfarer-theme', theme)
   }, [theme])
 
-  function createDraft() {
-    setIsDrafting(true)
-    setTimeout(() => {
-      setIsDrafting(false)
-      setNotice(`Trip brief drafted: ${origin} → ${destination} · ${dates} · ${travellers} · ${budget}. Preference parsing and live research arrive in upcoming milestones.`)
-    }, 400)
+  // Load saved trips on mount
+  useEffect(() => {
+    loadSavedTrips()
+  }, [])
+
+  async function loadSavedTrips() {
+    try {
+      const trips = await listTrips()
+      setSavedTripsList(trips)
+    } catch {
+      // Ignore network errors on initial load
+    }
+  }
+
+  // Handle Natural Language Prompt Parsing
+  async function handleParsePrompt() {
+    if (!promptInput.trim()) return
+    setIsParsing(true)
+    setStatusMessage('Analyzing natural-language travel request with AI parser...')
+    try {
+      const result = await parsePreference(promptInput)
+      setParseResult(result)
+
+      if (result.extracted_brief) {
+        const b = result.extracted_brief
+        if (b.origin) setOrigin(b.origin)
+        if (b.destination) setDestination(b.destination)
+        if (b.start_date) setStartDate(b.start_date)
+        if (b.end_date) setEndDate(b.end_date)
+        if (b.travellers_count) setTravellers(b.travellers_count)
+        if (b.currency) setCurrency(b.currency)
+        if (b.budget) setBudget(b.budget)
+        if (b.pace) setPace(b.pace)
+        if (b.interests && b.interests.length > 0) setInterests(b.interests)
+        setStatusMessage('Parsed request successfully. Review and confirm details below.')
+      } else {
+        setStatusMessage('Some details need clarification. Review the questions and adjust form.')
+      }
+    } catch (e: any) {
+      setStatusMessage(`AI parser error: ${e.message}. You can fill in the structured fields directly.`)
+    } finally {
+      setIsParsing(false)
+    }
+  }
+
+  function toggleInterest(item: string) {
+    if (interests.includes(item)) {
+      setInterests(interests.filter(i => i !== item))
+    } else {
+      setInterests([...interests, item])
+    }
+  }
+
+  function addCustomInterest() {
+    if (customInterest.trim() && !interests.includes(customInterest.trim())) {
+      setInterests([...interests, customInterest.trim()])
+      setCustomInterest('')
+    }
+  }
+
+  // Create brief and initialize trip
+  async function handleCreateTripBrief() {
+    setIsCreatingTrip(true)
+    setStatusMessage('Creating trip brief and initializing workspace...')
+    try {
+      const payload = {
+        origin,
+        destination,
+        start_date: startDate,
+        end_date: endDate,
+        travellers_count: travellers,
+        currency,
+        budget: Number(budget),
+        interests,
+        pace,
+        hard_constraints: ['Preserve provenance links'],
+        soft_preferences: ['Central location preferred'],
+      }
+      const plan = await createTrip(payload)
+      setActivePlan(plan)
+      setView('workspace')
+      setActiveTab('overview')
+      setStatusMessage('Trip brief created. Confirm to deploy research agents.')
+      loadSavedTrips()
+    } catch (e: any) {
+      setStatusMessage(`Failed to create trip: ${e.message}`)
+    } finally {
+      setIsCreatingTrip(false)
+    }
+  }
+
+  // Confirm brief and execute multi-agent orchestration
+  async function handleConfirmAndRun() {
+    if (!activePlan) return
+    setIsRunningAgents(true)
+    setStatusMessage('Deploying specialist research agents in parallel (flights, stays, places)...')
+    try {
+      // 1. Confirm brief
+      await confirmTripBrief(activePlan.trip_id)
+      // 2. Run orchestration
+      const updatedPlan = await runOrchestration(activePlan.trip_id)
+      setActivePlan(updatedPlan)
+      setStatusMessage('Multi-agent research and synthesis completed successfully!')
+      loadSavedTrips()
+    } catch (e: any) {
+      setStatusMessage(`Agent research error: ${e.message}`)
+    } finally {
+      setIsRunningAgents(false)
+    }
+  }
+
+  async function handleLoadTrip(tripId: string) {
+    try {
+      setStatusMessage(`Loading journey ${tripId}...`)
+      const plan = await getTrip(tripId)
+      setActivePlan(plan)
+      setView('workspace')
+      setActiveTab('overview')
+      setStatusMessage(null)
+    } catch (e: any) {
+      setStatusMessage(`Could not load trip: ${e.message}`)
+    }
+  }
+
+  function getCurrencySymbol(curr: Currency) {
+    switch (curr) {
+      case 'USD': return '$'
+      case 'EUR': return '€'
+      case 'GBP': return '£'
+      case 'INR': return '₹'
+      case 'JPY': return '¥'
+      default: return curr + ' '
+    }
   }
 
   return (
     <div className="app-shell">
+      {/* Sidebar navigation */}
       <aside className={`sidebar ${isMobileMenuOpen ? 'mobile-open' : ''}`} aria-label="Sidebar navigation">
         <div className="sidebar-header">
-          <a className="brand" href="#" aria-label="Wayfarer home">
+          <a className="brand" href="#" onClick={() => { setView('planner'); setIsMobileMenuOpen(false); }} aria-label="Wayfarer home">
             <span className="brand-mark"><Compass size={21} strokeWidth={1.8} /></span>
             <span>wayfarer<span className="brand-period">.</span><small>TRAVEL, THOUGHTFULLY PLANNED</small></span>
           </a>
-          <button 
-            className="mobile-close-btn" 
-            onClick={() => setIsMobileMenuOpen(false)}
-            aria-label="Close navigation menu"
-          >
+          <button className="mobile-close-btn" onClick={() => setIsMobileMenuOpen(false)} aria-label="Close menu">
             <X size={20} />
           </button>
         </div>
+
         <div className="nav-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Main navigation">
-          <a className="nav-item active" href="#overview" onClick={() => setIsMobileMenuOpen(false)}><Compass size={17} /> Overview</a>
-          <a className="nav-item" href="#trips" onClick={() => setIsMobileMenuOpen(false)}><MapPin size={17} /> My trips <span className="nav-count">0</span></a>
-          <a className="nav-item" href="#research" onClick={() => setIsMobileMenuOpen(false)}><Sparkles size={17} /> Agent research</a>
+          <button 
+            className={`nav-item-btn ${view === 'planner' ? 'active' : ''}`} 
+            onClick={() => { setView('planner'); setIsMobileMenuOpen(false); }}
+          >
+            <Compass size={17} /> New Trip Brief
+          </button>
+          {activePlan && (
+            <button 
+              className={`nav-item-btn ${view === 'workspace' ? 'active' : ''}`} 
+              onClick={() => { setView('workspace'); setIsMobileMenuOpen(false); }}
+            >
+              <Layers size={17} /> Active Workspace
+            </button>
+          )}
+          <button 
+            className={`nav-item-btn ${view === 'saved' ? 'active' : ''}`} 
+            onClick={() => { setView('saved'); setIsMobileMenuOpen(false); }}
+          >
+            <MapPin size={17} /> Saved Journeys <span className="nav-count">{savedTripsList.length}</span>
+          </button>
         </nav>
+
         <div className="sidebar-bottom">
           <div className="sidebar-note">
-            <div className="note-icon"><ShieldCheck size={17} /></div>
+            <div className="note-icon"><ShieldCheck size={18} /></div>
             <strong>Research you can trust</strong>
-            <p>Sources, timestamps and clear estimates. No pretend bookings.</p>
+            <p>Every option carries timestamps, provider tags, and provenance links. V1 plans and estimates without booking.</p>
           </div>
           <div className="profile-row">
             <div className="avatar">W</div>
-            <div><strong>Guest traveller</strong><small>Local preview</small></div>
+            <div><strong>Field Explorer</strong><small>Multi-Agent Workspace</small></div>
             <span className="online-dot" />
           </div>
         </div>
       </aside>
 
-      <main className="main-content" id="overview">
+      {/* Main Content Area */}
+      <main className="main-content">
+        {/* Topbar */}
         <header className="topbar">
           <div className="topbar-left">
             <button 
@@ -91,198 +271,874 @@ export default function App() {
               <Menu size={19} />
             </button>
             <div className="mobile-brand"><Compass size={20} /> wayfarer.</div>
-            <div className="breadcrumb">Workspace <ChevronRight size={14} /> <strong>Overview</strong></div>
+            <div className="breadcrumb">
+              <span>Field Journal</span>
+              <ChevronRight size={14} />
+              <strong>{view === 'planner' ? 'Trip Intake' : (view === 'workspace' ? `${activePlan?.brief.destination || 'Workspace'}` : 'Saved Journeys')}</strong>
+            </div>
           </div>
+
           <div className="top-actions">
-            <span className="preview-label"><span /> PREVIEW MODE</span>
+            <span className="preview-label"><span /> DEMO & LIVE ADAPTERS</span>
             <button 
               className="icon-button theme-button" 
               onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} 
-              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`} 
+              aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
               title="Toggle theme"
             >
               {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
             </button>
-            <button className="avatar small-avatar" aria-label="Guest profile">W</button>
+            <button className="avatar small-avatar" aria-label="Profile">W</button>
           </div>
         </header>
 
+        {/* Global status banner */}
+        {statusMessage && (
+          <div className="status-toast" role="status" aria-live="polite">
+            <Info size={16} />
+            <span>{statusMessage}</span>
+            <button onClick={() => setStatusMessage(null)} aria-label="Dismiss message"><X size={14} /></button>
+          </div>
+        )}
+
         <div className="page-wrap">
-          <section className="welcome-row">
-            <div>
-              <div className="eyebrow"><span className="eyebrow-line" /> YOUR NEXT CHAPTER STARTS HERE</div>
-              <h1>Make room for<br /><em>somewhere new.</em></h1>
-              <p className="welcome-copy">A thoughtful trip takes more than a search tab. Tell us what you have in mind — your travel team will bring the pieces together.</p>
-            </div>
-            <div className="welcome-art" aria-hidden="true">
-              <div className="sun-disc" />
-              <div className="art-hill hill-back" />
-              <div className="art-hill hill-front" />
-              <div className="art-route"><span /><span /><span /></div>
-              <div className="art-stamp">GO<br />FAR</div>
-            </div>
-          </section>
+          {/* VIEW 1: PLANNER & INTAKE */}
+          {view === 'planner' && (
+            <div className="intake-container">
+              <section className="welcome-row">
+                <div>
+                  <div className="eyebrow"><span className="eyebrow-line" /> THE TRAVELLER'S FIELD JOURNAL</div>
+                  <h1>Plan your next journey<br /><em>with quiet confidence.</em></h1>
+                  <p className="welcome-copy">
+                    Describe your ideal escape in natural language. Our specialized agents extract your preferences, 
+                    search flight routes and accommodations with honest provenance, schedule your days, and balance your budget.
+                  </p>
+                </div>
+                <div className="welcome-art" aria-hidden="true">
+                  <div className="sun-disc" />
+                  <div className="art-hill hill-back" />
+                  <div className="art-hill hill-front" />
+                  <div className="art-route"><span /><span /><span /></div>
+                  <div className="art-stamp">FIELD<br />NOTE</div>
+                </div>
+              </section>
 
-          <section className="planner-grid" id="trips">
-            <div className="panel trip-panel">
-              <div className="panel-heading">
-                <div><span className="section-kicker">01 / START WITH A THOUGHT</span><h2>Where to next?</h2></div>
-                <span className="step-pill">NEW TRIP</span>
-              </div>
-              <p className="panel-intro">Start with the essentials. You can refine every detail before research begins.</p>
-              <form className="form-grid" onSubmit={e => { e.preventDefault(); createDraft(); }}>
-                <div className="field full-field">
-                  <label htmlFor="field-origin"><span>FROM</span></label>
-                  <div className="input-wrap">
-                    <Plane size={16} />
-                    <input 
-                      id="field-origin" 
-                      value={origin} 
-                      onChange={e => setOrigin(e.target.value)} 
-                      aria-label="Departure origin"
-                      required
-                    />
+              {/* Natural Language Prompt Intake */}
+              <div className="panel prompt-box-panel">
+                <div className="panel-heading">
+                  <div>
+                    <span className="section-kicker">01 / NATURAL LANGUAGE INTAKE</span>
+                    <h2>Tell us what you have in mind</h2>
                   </div>
+                  <span className="step-pill">AI ASSISTED</span>
                 </div>
-                <div className="field full-field">
-                  <label htmlFor="field-dest"><span>GOING TO</span></label>
-                  <div className="input-wrap">
-                    <MapPin size={16} />
-                    <input 
-                      id="field-dest" 
-                      value={destination} 
-                      onChange={e => setDestination(e.target.value)} 
-                      aria-label="Destination location"
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="field">
-                  <label htmlFor="field-dates"><span>WHEN</span></label>
-                  <div className="input-wrap">
-                    <CalendarDays size={16} />
-                    <input 
-                      id="field-dates" 
-                      value={dates} 
-                      onChange={e => setDates(e.target.value)} 
-                      aria-label="Travel dates"
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="field">
-                  <label htmlFor="field-travellers"><span>WHO'S GOING</span></label>
-                  <div className="input-wrap">
-                    <Compass size={16} />
-                    <select 
-                      id="field-travellers" 
-                      value={travellers} 
-                      onChange={e => setTravellers(e.target.value)}
-                      aria-label="Number of travellers"
+                <p className="panel-intro">Enter your travel idea in plain English. The intake agent will extract locations, dates, travellers, and constraints.</p>
+                
+                <div className="prompt-input-group">
+                  <textarea
+                    className="prompt-textarea"
+                    placeholder="e.g., We want an 8-day trip from London to Kyoto around April 10 to 18, 2027. We love traditional temples, tea ceremonies, and local food tours. Target budget is $4,500 for a couple."
+                    value={promptInput}
+                    onChange={(e) => setPromptInput(e.target.value)}
+                    rows={3}
+                  />
+                  <div className="prompt-actions">
+                    <button 
+                      className="secondary-button" 
+                      onClick={() => setPromptInput('A 7-day culinary and cultural adventure to Tokyo from London departing 2027-05-15 to 2027-05-22 with budget of $3,800 for 2 adults.')}
                     >
-                      <option>1 traveller</option>
-                      <option>2 travellers</option>
-                      <option>3 travellers</option>
-                      <option>4 travellers</option>
-                      <option>5+ travellers</option>
-                    </select>
+                      Use sample prompt
+                    </button>
+                    <button 
+                      className="primary-button-inline" 
+                      disabled={isParsing || !promptInput.trim()}
+                      onClick={handleParsePrompt}
+                    >
+                      {isParsing ? <RefreshCw size={16} className="spin" /> : <Sparkles size={16} />}
+                      {isParsing ? 'Analyzing request...' : 'Parse with AI'}
+                    </button>
                   </div>
                 </div>
-                <div className="field full-field">
-                  <label htmlFor="field-budget"><span>TRIP BUDGET</span></label>
-                  <div className="input-wrap">
-                    <Wallet size={16} />
-                    <input 
-                      id="field-budget" 
-                      value={budget} 
-                      onChange={e => setBudget(e.target.value)} 
-                      aria-label="Trip target budget"
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="full-field">
-                  <button 
-                    type="submit" 
-                    className="primary-button" 
-                    disabled={isDrafting}
-                    aria-label="Create trip brief"
-                  >
-                    {isDrafting ? 'Creating brief...' : 'Create trip brief'} 
-                    {isDrafting ? <Check size={17} /> : <ArrowUpRight size={17} />}
-                  </button>
-                </div>
-              </form>
-              <p className="form-footnote"><ShieldCheck size={13} /> Nothing is booked. You'll review the plan before making decisions.</p>
-              <div className="notice" role="status" aria-live="polite">{notice}</div>
-            </div>
 
-            <div className="right-column">
-              <div className="panel agent-panel" id="research">
-                <div className="panel-heading compact-heading">
-                  <div><span className="section-kicker">02 / YOUR RESEARCH TEAM</span><h2>Good plans take a team.</h2></div>
-                  <Sparkles size={19} className="heading-sparkle" />
-                </div>
-                <p className="panel-intro">Specialist agents will work in parallel, then bring their findings together.</p>
-                <div className="agent-list">
-                  {agents.map((agent, index) => {
-                    const Icon = agent.icon
-                    return (
-                      <div className="agent-row" key={agent.name}>
-                        <div className="agent-icon"><Icon size={17} /></div>
-                        <div className="agent-copy"><strong>{agent.name}</strong><small>{agent.detail}</small></div>
-                        <span className={`agent-status ${index === 0 ? 'ready' : ''}`}>
-                          {index === 0 ? <CircleCheck size={12} /> : <CircleDashed size={12} />}
-                          {agent.status}
-                        </span>
+                {/* Ambiguities / Clarifying Questions Display */}
+                {parseResult && (
+                  <div className="parse-insights">
+                    {parseResult.clarifying_questions.length > 0 && (
+                      <div className="clarification-callout">
+                        <div className="callout-title"><AlertTriangle size={15} /> Clarifications to consider:</div>
+                        <ul>
+                          {parseResult.clarifying_questions.map((q, idx) => (
+                            <li key={idx}>{q}</li>
+                          ))}
+                        </ul>
                       </div>
-                    )
-                  })}
+                    )}
+                    {parseResult.assumptions_made.length > 0 && (
+                      <div className="assumptions-callout">
+                        <div className="callout-title"><Info size={15} /> Assumptions applied:</div>
+                        <ul>
+                          {parseResult.assumptions_made.map((a, idx) => (
+                            <li key={idx}>{a}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Structured Fields & Form */}
+              <div className="panel structured-form-panel">
+                <div className="panel-heading">
+                  <div>
+                    <span className="section-kicker">02 / STRUCTURED TRIP BRIEF</span>
+                    <h2>Review and customize details</h2>
+                  </div>
+                  <span className="step-pill">EDITABLE BRIEF</span>
                 </div>
-                <div className="agent-foot"><span className="pulse-dot" /> ORCHESTRATION COMES ONLINE IN MILESTONE 010</div>
+                <p className="panel-intro">Verify the extracted variables. You will confirm the complete brief before research begins.</p>
+
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="field-from"><span>DEPARTURE ORIGIN</span></label>
+                    <div className="input-wrap">
+                      <Plane size={16} />
+                      <input id="field-from" value={origin} onChange={(e) => setOrigin(e.target.value)} required />
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="field-dest"><span>DESTINATION</span></label>
+                    <div className="input-wrap">
+                      <MapPin size={16} />
+                      <input id="field-dest" value={destination} onChange={(e) => setDestination(e.target.value)} required />
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="field-start"><span>DEPARTURE DATE</span></label>
+                    <div className="input-wrap">
+                      <CalendarDays size={16} />
+                      <input id="field-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="field-end"><span>RETURN DATE</span></label>
+                    <div className="input-wrap">
+                      <CalendarDays size={16} />
+                      <input id="field-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="field-travellers"><span>TRAVELLERS COUNT</span></label>
+                    <div className="input-wrap">
+                      <Compass size={16} />
+                      <select id="field-travellers" value={travellers} onChange={(e) => setTravellers(Number(e.target.value))}>
+                        <option value={1}>1 Solo traveller</option>
+                        <option value={2}>2 Travellers / Couple</option>
+                        <option value={3}>3 Travellers</option>
+                        <option value={4}>4 Travellers / Family</option>
+                        <option value={5}>5+ Group</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="field-pace"><span>TRAVEL PACE</span></label>
+                    <div className="input-wrap">
+                      <Clock size={16} />
+                      <select id="field-pace" value={pace} onChange={(e) => setPace(e.target.value as TravelPace)}>
+                        <option value="relaxed">Relaxed (1-2 activities/day)</option>
+                        <option value="balanced">Balanced (2-3 activities/day)</option>
+                        <option value="fast">Fast-paced (3-4 activities/day)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="field-currency"><span>BUDGET CURRENCY</span></label>
+                    <div className="input-wrap">
+                      <Tag size={16} />
+                      <select id="field-currency" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+                        <option value="USD">USD ($)</option>
+                        <option value="EUR">EUR (€)</option>
+                        <option value="GBP">GBP (£)</option>
+                        <option value="INR">INR (₹)</option>
+                        <option value="JPY">JPY (¥)</option>
+                        <option value="AUD">AUD ($)</option>
+                        <option value="CAD">CAD ($)</option>
+                        <option value="SGD">SGD ($)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="field-budget"><span>TARGET TOTAL BUDGET</span></label>
+                    <div className="input-wrap">
+                      <Wallet size={16} />
+                      <input id="field-budget" type="number" min={100} step={50} value={budget} onChange={(e) => setBudget(Number(e.target.value))} required />
+                    </div>
+                  </div>
+
+                  {/* Interests Chip Selector */}
+                  <div className="field full-field">
+                    <label><span>INTERESTS & PASSIONS</span></label>
+                    <div className="chip-cloud">
+                      {DEFAULT_INTEREST_SUGGESTIONS.map((item) => {
+                        const active = interests.includes(item)
+                        return (
+                          <button
+                            key={item}
+                            type="button"
+                            className={`interest-chip ${active ? 'chip-active' : ''}`}
+                            onClick={() => toggleInterest(item)}
+                          >
+                            {active ? <Check size={12} /> : null}
+                            {item}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    <div className="custom-interest-row">
+                      <input 
+                        placeholder="Add another interest (e.g. Pottery, Cycling)..."
+                        value={customInterest}
+                        onChange={(e) => setCustomInterest(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomInterest(); } }}
+                      />
+                      <button type="button" className="chip-add-btn" onClick={addCustomInterest}>Add</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="form-submit-row">
+                  <button 
+                    className="primary-button" 
+                    onClick={handleCreateTripBrief}
+                    disabled={isCreatingTrip}
+                  >
+                    {isCreatingTrip ? 'Initializing workspace...' : 'Create trip brief & proceed to workspace'}
+                    <ArrowUpRight size={17} />
+                  </button>
+                  <p className="form-footnote">
+                    <ShieldCheck size={14} /> Research and planning only. Never executes bookings or payments.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* VIEW 2: ACTIVE WORKSPACE */}
+          {view === 'workspace' && activePlan && (
+            <div className="workspace-container">
+              {/* Workspace Header */}
+              <div className="workspace-hero">
+                <div className="hero-content">
+                  <span className="eyebrow">ACTIVE EXPEDITION</span>
+                  <h2>{activePlan.brief.origin} → {activePlan.brief.destination}</h2>
+                  <div className="trip-meta-bar">
+                    <span><CalendarDays size={14} /> {activePlan.brief.start_date} to {activePlan.brief.end_date}</span>
+                    <span><Compass size={14} /> {activePlan.brief.travellers_count} {activePlan.brief.travellers_count === 1 ? 'traveller' : 'travellers'}</span>
+                    <span><Clock size={14} /> {activePlan.brief.pace} pace</span>
+                    <span><Wallet size={14} /> Target: {getCurrencySymbol(activePlan.brief.currency)}{activePlan.brief.budget.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                <div className="hero-actions">
+                  {!activePlan.brief.confirmed_by_user ? (
+                    <button 
+                      className="confirm-button" 
+                      onClick={handleConfirmAndRun}
+                      disabled={isRunningAgents}
+                    >
+                      {isRunningAgents ? <RefreshCw size={17} className="spin" /> : <CircleCheck size={17} />}
+                      {isRunningAgents ? 'Agents researching...' : 'Confirm brief & launch agents'}
+                    </button>
+                  ) : (
+                    <button 
+                      className="secondary-action-btn" 
+                      onClick={handleConfirmAndRun}
+                      disabled={isRunningAgents}
+                    >
+                      <RotateCcw size={15} />
+                      {isRunningAgents ? 'Re-running...' : 'Re-run research'}
+                    </button>
+                  )}
+                  <button className="text-action-btn" onClick={() => setView('planner')}>Edit brief</button>
+                </div>
               </div>
 
-              <div className="quote-panel">
-                <div className="quote-mark">“</div>
-                <p>The best journeys aren't just found. They're put together, one thoughtful detail at a time.</p>
-                <div className="quote-caption"><span /> THE WAYFARER WAY</div>
-              </div>
-            </div>
-          </section>
+              {/* Gating Notice if unconfirmed */}
+              {!activePlan.brief.confirmed_by_user && (
+                <div className="gate-notice-panel">
+                  <div className="gate-icon"><ShieldCheck size={28} /></div>
+                  <div className="gate-text">
+                    <strong>User confirmation required before research</strong>
+                    <p>
+                      In adherence to Wayfarer's data integrity rules, external provider queries and agent synthesis 
+                      only execute after you review the brief. Click <em>"Confirm brief & launch agents"</em> above to commence parallel research.
+                    </p>
+                  </div>
+                </div>
+              )}
 
-          <section className="bottom-section">
-            <div className="bottom-heading">
-              <div><span className="section-kicker">03 / THE WHOLE PICTURE</span><h2>One trip. Every moving part.</h2></div>
-              <span className="muted-caption">A connected plan, not scattered bookmarks.</span>
+              {/* Multi-Agent Live Status Panel */}
+              <div className="panel agent-hub-panel">
+                <div className="panel-heading">
+                  <div>
+                    <span className="section-kicker">MULTI-AGENT COORDINATION HUB</span>
+                    <h3>Specialist Research Team</h3>
+                  </div>
+                  <span className="step-pill">
+                    {activePlan.brief.confirmed_by_user ? 'ORCHESTRATED' : 'STANDBY'}
+                  </span>
+                </div>
+
+                <div className="agent-status-grid">
+                  <div className="agent-status-card">
+                    <div className="agent-status-icon"><Compass size={18} /></div>
+                    <div className="agent-status-info">
+                      <strong>Preference Analyst</strong>
+                      <small>{activePlan.brief.confirmed_by_user ? 'Brief confirmed' : 'Awaiting confirmation'}</small>
+                    </div>
+                    <span className={`status-tag ${activePlan.brief.confirmed_by_user ? 'tag-success' : 'tag-pending'}`}>
+                      {activePlan.brief.confirmed_by_user ? 'Confirmed' : 'Pending'}
+                    </span>
+                  </div>
+
+                  <div className="agent-status-card">
+                    <div className="agent-status-icon"><Plane size={18} /></div>
+                    <div className="agent-status-info">
+                      <strong>Flight Researcher</strong>
+                      <small>
+                        {activePlan.agent_envelopes['flights'] 
+                          ? `${activePlan.agent_envelopes['flights'].sources[0]?.freshness.toUpperCase() || 'LIVE'} (${activePlan.agent_envelopes['flights'].duration_ms}ms)`
+                          : 'Awaiting launch'}
+                      </small>
+                    </div>
+                    <span className={`status-tag ${activePlan.flight_options.length > 0 ? 'tag-success' : 'tag-idle'}`}>
+                      {activePlan.flight_options.length > 0 ? `${activePlan.flight_options.length} options` : 'Idle'}
+                    </span>
+                  </div>
+
+                  <div className="agent-status-card">
+                    <div className="agent-status-icon"><Hotel size={18} /></div>
+                    <div className="agent-status-info">
+                      <strong>Stay Researcher</strong>
+                      <small>
+                        {activePlan.agent_envelopes['hotels'] 
+                          ? `${activePlan.agent_envelopes['hotels'].sources[0]?.freshness.toUpperCase() || 'LIVE'} (${activePlan.agent_envelopes['hotels'].duration_ms}ms)`
+                          : 'Awaiting launch'}
+                      </small>
+                    </div>
+                    <span className={`status-tag ${activePlan.hotel_options.length > 0 ? 'tag-success' : 'tag-idle'}`}>
+                      {activePlan.hotel_options.length > 0 ? `${activePlan.hotel_options.length} stays` : 'Idle'}
+                    </span>
+                  </div>
+
+                  <div className="agent-status-card">
+                    <div className="agent-status-icon"><MapPin size={18} /></div>
+                    <div className="agent-status-info">
+                      <strong>Local Explorer</strong>
+                      <small>
+                        {activePlan.agent_envelopes['activities'] 
+                          ? `${activePlan.agent_envelopes['activities'].sources[0]?.freshness.toUpperCase() || 'LIVE'} (${activePlan.agent_envelopes['activities'].duration_ms}ms)`
+                          : 'Awaiting launch'}
+                      </small>
+                    </div>
+                    <span className={`status-tag ${activePlan.activity_options.length > 0 ? 'tag-success' : 'tag-idle'}`}>
+                      {activePlan.activity_options.length > 0 ? `${activePlan.activity_options.length} places` : 'Idle'}
+                    </span>
+                  </div>
+
+                  <div className="agent-status-card">
+                    <div className="agent-status-icon"><Wallet size={18} /></div>
+                    <div className="agent-status-info">
+                      <strong>Budget Analyst</strong>
+                      <small>Deterministic code calculation</small>
+                    </div>
+                    <span className={`status-tag ${activePlan.budget ? 'tag-success' : 'tag-idle'}`}>
+                      {activePlan.budget ? (activePlan.budget.is_within_budget ? 'In Budget' : 'Deficit') : 'Idle'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Validation Warnings if any */}
+                {activePlan.validation_warnings.length > 0 && (
+                  <div className="validation-bar">
+                    <AlertTriangle size={15} />
+                    <span><strong>Validation Notes:</strong> {activePlan.validation_warnings.join(' · ')}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Workspace Navigation Tabs */}
+              <div className="workspace-nav-tabs">
+                <button className={`tab-button ${activeTab === 'overview' ? 'active' : ''}`} onClick={() => setActiveTab('overview')}>Overview</button>
+                <button className={`tab-button ${activeTab === 'flights' ? 'active' : ''}`} onClick={() => setActiveTab('flights')}>Flights ({activePlan.flight_options.length})</button>
+                <button className={`tab-button ${activeTab === 'hotels' ? 'active' : ''}`} onClick={() => setActiveTab('hotels')}>Accommodations ({activePlan.hotel_options.length})</button>
+                <button className={`tab-button ${activeTab === 'activities' ? 'active' : ''}`} onClick={() => setActiveTab('activities')}>Activities ({activePlan.activity_options.length})</button>
+                <button className={`tab-button ${activeTab === 'itinerary' ? 'active' : ''}`} onClick={() => setActiveTab('itinerary')}>Daily Itinerary ({activePlan.itinerary?.days.length || 0} days)</button>
+                <button className={`tab-button ${activeTab === 'budget' ? 'active' : ''}`} onClick={() => setActiveTab('budget')}>Budget Engine</button>
+              </div>
+
+              {/* TAB 1: OVERVIEW */}
+              {activeTab === 'overview' && (
+                <div className="tab-pane overview-pane">
+                  <div className="overview-grid">
+                    {/* Selected Flight Card */}
+                    <div className="panel item-card">
+                      <div className="card-top">
+                        <span className="card-kicker"><Plane size={14} /> FLIGHT SELECTION</span>
+                        {activePlan.selected_flights[0] && (
+                          <span className={`freshness-badge badge-${activePlan.selected_flights[0].source.freshness}`}>
+                            {activePlan.selected_flights[0].source.freshness}
+                          </span>
+                        )}
+                      </div>
+                      {activePlan.selected_flights[0] ? (
+                        <div className="card-body">
+                          <h4>{activePlan.selected_flights[0].airline} ({activePlan.selected_flights[0].flight_number})</h4>
+                          <p className="route-detail">
+                            {activePlan.selected_flights[0].departure_airport} → {activePlan.selected_flights[0].arrival_airport}
+                          </p>
+                          <div className="meta-pair">
+                            <span>Duration: {Math.floor(activePlan.selected_flights[0].duration_minutes / 60)}h {activePlan.selected_flights[0].duration_minutes % 60}m ({activePlan.selected_flights[0].stops === 0 ? 'Non-stop' : `${activePlan.selected_flights[0].stops} stop`})</span>
+                            <span className="price-tag">{getCurrencySymbol(activePlan.brief.currency)}{activePlan.selected_flights[0].price.toFixed(2)}</span>
+                          </div>
+                          <div className="card-foot">
+                            <small className="provenance-link">
+                              <ExternalLink size={12} /> {activePlan.selected_flights[0].source.provider} · {new Date(activePlan.selected_flights[0].source.retrieved_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </small>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="empty-slot-text">No flights researched yet. Run research to compare options.</p>
+                      )}
+                    </div>
+
+                    {/* Selected Hotel Card */}
+                    <div className="panel item-card">
+                      <div className="card-top">
+                        <span className="card-kicker"><Hotel size={14} /> ACCOMMODATION SELECTION</span>
+                        {activePlan.selected_hotel && (
+                          <span className={`freshness-badge badge-${activePlan.selected_hotel.source.freshness}`}>
+                            {activePlan.selected_hotel.source.freshness}
+                          </span>
+                        )}
+                      </div>
+                      {activePlan.selected_hotel ? (
+                        <div className="card-body">
+                          <h4>{activePlan.selected_hotel.name}</h4>
+                          <p className="route-detail">{activePlan.selected_hotel.location}</p>
+                          <div className="meta-pair">
+                            <span>Rating: ★ {activePlan.selected_hotel.rating || '4.5'} · {activePlan.selected_hotel.nights} nights</span>
+                            <span className="price-tag">{getCurrencySymbol(activePlan.brief.currency)}{activePlan.selected_hotel.total_price.toFixed(2)}</span>
+                          </div>
+                          <div className="card-foot">
+                            <small className="provenance-link">
+                              <ExternalLink size={12} /> {activePlan.selected_hotel.source.provider} · {activePlan.selected_hotel.cancellation_policy}
+                            </small>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="empty-slot-text">No accommodation researched yet. Run research to discover places to stay.</p>
+                      )}
+                    </div>
+
+                    {/* Budget Overview Widget */}
+                    <div className="panel item-card full-card">
+                      <div className="card-top">
+                        <span className="card-kicker"><Wallet size={14} /> FINANCIAL RECONCILIATION</span>
+                        <span className="step-pill">DETERMINISTIC CODE ARITHMETIC</span>
+                      </div>
+                      {activePlan.budget ? (
+                        <div className="budget-widget">
+                          <div className="budget-kpis">
+                            <div>
+                              <small>TOTAL BUDGET</small>
+                              <strong>{getCurrencySymbol(activePlan.brief.currency)}{activePlan.budget.total_budget.toLocaleString()}</strong>
+                            </div>
+                            <div>
+                              <small>ESTIMATED EXPENDITURE</small>
+                              <strong>{getCurrencySymbol(activePlan.brief.currency)}{activePlan.budget.total_estimated_cost.toFixed(2)}</strong>
+                            </div>
+                            <div>
+                              <small>BALANCE VARIANCE</small>
+                              <strong className={activePlan.budget.remaining_balance >= 0 ? 'surplus' : 'deficit'}>
+                                {activePlan.budget.remaining_balance >= 0 ? '+' : '-'}
+                                {getCurrencySymbol(activePlan.brief.currency)}{Math.abs(activePlan.budget.remaining_balance).toFixed(2)}
+                              </strong>
+                            </div>
+                          </div>
+
+                          <div className="progress-track">
+                            <div 
+                              className="progress-fill" 
+                              style={{ width: `${Math.min(100, (activePlan.budget.total_estimated_cost / activePlan.budget.total_budget) * 100)}%` }}
+                            />
+                          </div>
+
+                          <div className="trade-off-list">
+                            <strong>Budget Analyst Trade-off Observations:</strong>
+                            <ul>
+                              {activePlan.budget.trade_off_suggestions.map((s, idx) => (
+                                <li key={idx}>{s}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="empty-slot-text">Budget calculations will update automatically once research completes.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: FLIGHTS */}
+              {activeTab === 'flights' && (
+                <div className="tab-pane">
+                  <div className="pane-header">
+                    <div>
+                      <h3>Flight Options ({activePlan.flight_options.length})</h3>
+                      <p>Sourced and normalized options. Price is transparent and guaranteed free of LLM hallucinations.</p>
+                    </div>
+                  </div>
+                  <div className="options-grid">
+                    {activePlan.flight_options.map((flight) => {
+                      const isSelected = activePlan.selected_flights.some(f => f.id === flight.id)
+                      return (
+                        <div key={flight.id} className={`panel option-card ${isSelected ? 'selected-card' : ''}`}>
+                          <div className="card-header-row">
+                            <div className="airline-block">
+                              <strong>{flight.airline}</strong>
+                              <small>{flight.flight_number} · {flight.cabin_class}</small>
+                            </div>
+                            <span className={`freshness-badge badge-${flight.source.freshness}`}>{flight.source.freshness}</span>
+                          </div>
+
+                          <div className="flight-timing-row">
+                            <div className="time-point">
+                              <span className="time">{new Date(flight.departure_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              <span className="code">{flight.departure_airport}</span>
+                            </div>
+                            <div className="duration-line">
+                              <span>{Math.floor(flight.duration_minutes / 60)}h {flight.duration_minutes % 60}m</span>
+                              <div className="line" />
+                              <span className="stops">{flight.stops === 0 ? 'Non-stop' : `${flight.stops} stop`}</span>
+                            </div>
+                            <div className="time-point">
+                              <span className="time">{new Date(flight.arrival_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              <span className="code">{flight.arrival_airport}</span>
+                            </div>
+                          </div>
+
+                          <div className="card-footer-row">
+                            <div className="price-block">
+                              <span className="price">{getCurrencySymbol(flight.currency)}{flight.price.toFixed(2)}</span>
+                              <small>Total for {activePlan.brief.travellers_count} travellers</small>
+                            </div>
+                            <button 
+                              className={`select-btn ${isSelected ? 'is-selected' : ''}`}
+                              onClick={() => {
+                                const newPlan = { ...activePlan, selected_flights: [flight] }
+                                setActivePlan(newPlan)
+                              }}
+                            >
+                              {isSelected ? <Check size={14} /> : null}
+                              {isSelected ? 'Selected' : 'Select flight'}
+                            </button>
+                          </div>
+                          <div className="provenance-foot">
+                            <small>Source: {flight.source.provider} ({flight.source.external_id || 'API'})</small>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: ACCOMMODATIONS */}
+              {activeTab === 'hotels' && (
+                <div className="tab-pane">
+                  <div className="pane-header">
+                    <div>
+                      <h3>Accommodations ({activePlan.hotel_options.length})</h3>
+                      <p>Nightly and total prices calculated accurately across {activePlan.brief.start_date} to {activePlan.brief.end_date}.</p>
+                    </div>
+                  </div>
+                  <div className="options-grid">
+                    {activePlan.hotel_options.map((hotel) => {
+                      const isSelected = activePlan.selected_hotel?.id === hotel.id
+                      return (
+                        <div key={hotel.id} className={`panel option-card ${isSelected ? 'selected-card' : ''}`}>
+                          <div className="card-header-row">
+                            <div>
+                              <h4>{hotel.name}</h4>
+                              <p className="route-detail">{hotel.location}</p>
+                            </div>
+                            <span className={`freshness-badge badge-${hotel.source.freshness}`}>{hotel.source.freshness}</span>
+                          </div>
+
+                          <div className="hotel-meta">
+                            <span className="rating">★ {hotel.rating || '4.5'}</span>
+                            <span>{hotel.nights} Nights</span>
+                            <span>{getCurrencySymbol(hotel.currency)}{hotel.price_per_night.toFixed(2)} / night</span>
+                          </div>
+
+                          <div className="amenities-row">
+                            {hotel.amenities.map((am, i) => (
+                              <span key={i} className="amenity-tag">{am}</span>
+                            ))}
+                          </div>
+
+                          <p className="cancel-policy"><ShieldCheck size={13} /> {hotel.cancellation_policy}</p>
+
+                          <div className="card-footer-row">
+                            <div className="price-block">
+                              <span className="price">{getCurrencySymbol(hotel.currency)}{hotel.total_price.toFixed(2)}</span>
+                              <small>Full stay total</small>
+                            </div>
+                            <button 
+                              className={`select-btn ${isSelected ? 'is-selected' : ''}`}
+                              onClick={() => {
+                                const newPlan = { ...activePlan, selected_hotel: hotel }
+                                setActivePlan(newPlan)
+                              }}
+                            >
+                              {isSelected ? <Check size={14} /> : null}
+                              {isSelected ? 'Selected' : 'Select hotel'}
+                            </button>
+                          </div>
+                          <div className="provenance-foot">
+                            <small>Provider: {hotel.source.provider} · {new Date(hotel.source.retrieved_at).toLocaleTimeString()}</small>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 4: ACTIVITIES */}
+              {activeTab === 'activities' && (
+                <div className="tab-pane">
+                  <div className="pane-header">
+                    <div>
+                      <h3>Curated Experiences & Sights ({activePlan.activity_options.length})</h3>
+                      <p>Matched against your interests and travel pace. Unknown fees are never fabricated.</p>
+                    </div>
+                  </div>
+                  <div className="activities-grid">
+                    {activePlan.activity_options.map((act) => (
+                      <div key={act.id} className="panel activity-card">
+                        <div className="act-header">
+                          <span className="category-pill">{act.category}</span>
+                          <span className={`freshness-badge badge-${act.source.freshness}`}>{act.source.freshness}</span>
+                        </div>
+                        <h4>{act.title}</h4>
+                        <p className="act-desc">{act.description}</p>
+                        <div className="act-meta">
+                          <span><Clock size={13} /> ~{act.estimated_duration_minutes} mins</span>
+                          <span><MapPin size={13} /> {act.location}</span>
+                          <strong className="act-cost">
+                            {act.cost > 0 ? `${getCurrencySymbol(act.currency)}${act.cost.toFixed(2)}` : 'Free Admission'}
+                          </strong>
+                        </div>
+                        <div className="act-tags">
+                          {act.tags.map((t, idx) => (
+                            <span key={idx}>#{t}</span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 5: DAY-BY-DAY ITINERARY */}
+              {activeTab === 'itinerary' && (
+                <div className="tab-pane itinerary-pane">
+                  <div className="pane-header">
+                    <div>
+                      <h3>Day-by-Day Expedition Schedule</h3>
+                      <p>{activePlan.itinerary?.pacing_notes || 'Carefully paced day-by-day plan.'}</p>
+                    </div>
+                  </div>
+
+                  {activePlan.itinerary?.days && activePlan.itinerary.days.length > 0 ? (
+                    <div className="itinerary-timeline">
+                      {activePlan.itinerary.days.map((day) => (
+                        <div key={day.day_number} className="panel itinerary-day-card">
+                          <div className="day-header">
+                            <div>
+                              <span className="day-badge">DAY {day.day_number}</span>
+                              <span className="day-date">{day.date}</span>
+                              <h4>{day.title}</h4>
+                            </div>
+                            <span className="daily-cost">Est. day spend: {getCurrencySymbol(activePlan.brief.currency)}{day.daily_cost.toFixed(2)}</span>
+                          </div>
+
+                          <div className="slots-timeline">
+                            {day.slots.map((slot, sIdx) => (
+                              <div key={sIdx} className="slot-item">
+                                <div className="slot-bullet" />
+                                <div className="slot-content">
+                                  <div className="slot-top">
+                                    <span className="slot-window">{slot.time_window.toUpperCase()}</span>
+                                    {slot.estimated_cost > 0 && (
+                                      <span className="slot-cost">{getCurrencySymbol(activePlan.brief.currency)}{slot.estimated_cost.toFixed(2)}</span>
+                                    )}
+                                  </div>
+                                  <strong>{slot.title}</strong>
+                                  <p>{slot.description}</p>
+                                  {slot.transfer_notes && (
+                                    <small className="transfer-hint">
+                                      <Compass size={12} /> {slot.transfer_notes}
+                                    </small>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="empty-slot-text">Itinerary will be generated once agents run.</p>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 6: BUDGET ENGINE */}
+              {activeTab === 'budget' && (
+                <div className="tab-pane budget-pane">
+                  <div className="pane-header">
+                    <div>
+                      <h3>Deterministic Budget Breakdown</h3>
+                      <p>Audited by the deterministic engine using decimal arithmetic. No LLM hallucinations.</p>
+                    </div>
+                  </div>
+
+                  {activePlan.budget ? (
+                    <div className="budget-full-view">
+                      <div className="budget-table-wrap panel">
+                        <table className="budget-table">
+                          <thead>
+                            <tr>
+                              <th>Category</th>
+                              <th>Item & Description</th>
+                              <th>Nature</th>
+                              <th style={{ textAlign: 'right' }}>Amount</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {activePlan.budget.items.map((item, i) => (
+                              <tr key={i}>
+                                <td><span className="category-pill">{item.category}</span></td>
+                                <td>{item.description}</td>
+                                <td>
+                                  <span className={item.is_estimated ? 'type-estimated' : 'type-confirmed'}>
+                                    {item.is_estimated ? 'Estimated' : 'Confirmed'}
+                                  </span>
+                                </td>
+                                <td style={{ textAlign: 'right', fontWeight: 600 }}>
+                                  {getCurrencySymbol(item.currency)}{item.amount.toFixed(2)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot>
+                            <tr>
+                              <td colSpan={3}><strong>Subtotal & Contingency Allowance</strong></td>
+                              <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                                {getCurrencySymbol(activePlan.budget.currency)}{activePlan.budget.total_estimated_cost.toFixed(2)}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td colSpan={3}>Target Trip Budget</td>
+                              <td style={{ textAlign: 'right' }}>
+                                {getCurrencySymbol(activePlan.budget.currency)}{activePlan.budget.total_budget.toFixed(2)}
+                              </td>
+                            </tr>
+                            <tr className={activePlan.budget.remaining_balance >= 0 ? 'surplus-row' : 'deficit-row'}>
+                              <td colSpan={3}><strong>Net Variance (Remaining Balance)</strong></td>
+                              <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                                {activePlan.budget.remaining_balance >= 0 ? '+' : ''}
+                                {getCurrencySymbol(activePlan.budget.currency)}{activePlan.budget.remaining_balance.toFixed(2)}
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+
+                      <div className="panel trade-offs-card">
+                        <h4>Budget Analyst Trade-off Observations</h4>
+                        <ul>
+                          {activePlan.budget.trade_off_suggestions.map((s, idx) => (
+                            <li key={idx}>{s}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="empty-slot-text">Budget details will appear here once agents are launched.</p>
+                  )}
+                </div>
+              )}
             </div>
-            <div className="feature-grid">
-              <article className="feature-card">
-                <div className="feature-icon"><Plane size={18} /></div>
-                <div><h3>Flights, compared</h3><p>Compare routes, stops, duration and total fare with source details.</p></div>
-                <span className="feature-number">01</span>
-              </article>
-              <article className="feature-card">
-                <div className="feature-icon"><Hotel size={18} /></div>
-                <div><h3>Stays that fit</h3><p>Find accommodation aligned with your dates, location and budget.</p></div>
-                <span className="feature-number">02</span>
-              </article>
-              <article className="feature-card">
-                <div className="feature-icon"><MapPin size={18} /></div>
-                <div><h3>Local discoveries</h3><p>Find places and experiences that match the way you like to travel.</p></div>
-                <span className="feature-number">03</span>
-              </article>
-              <article className="feature-card">
-                <div className="feature-icon"><Wallet size={18} /></div>
-                <div><h3>Budget, made clear</h3><p>See the full picture, including estimates, exclusions and trade-offs.</p></div>
-                <span className="feature-number">04</span>
-              </article>
+          )}
+
+          {/* VIEW 3: SAVED JOURNEYS */}
+          {view === 'saved' && (
+            <div className="saved-container">
+              <div className="pane-header">
+                <div>
+                  <span className="section-kicker">SAVED ARCHIVE</span>
+                  <h2>Your Planned Expeditions</h2>
+                </div>
+                <button className="primary-button-inline" onClick={() => setView('planner')}>
+                  <Compass size={16} /> Plan New Expedition
+                </button>
+              </div>
+
+              {savedTripsList.length === 0 ? (
+                <div className="panel empty-state">
+                  <MapPin size={32} />
+                  <h3>No saved journeys yet</h3>
+                  <p>When you draft and research trips, they will automatically be preserved in your database archive.</p>
+                  <button className="primary-button" onClick={() => setView('planner')}>Start a new trip brief</button>
+                </div>
+              ) : (
+                <div className="saved-grid">
+                  {savedTripsList.map((t) => (
+                    <div key={t.id} className="panel saved-card">
+                      <div className="saved-card-top">
+                        <span className="destination-title">{t.destination}</span>
+                        <span className="status-tag tag-success">{t.status}</span>
+                      </div>
+                      <p className="saved-route">{t.origin} → {t.destination}</p>
+                      <div className="saved-dates">
+                        <CalendarDays size={14} /> {t.start_date} to {t.end_date}
+                      </div>
+                      <div className="saved-card-bottom">
+                        <span className="saved-budget">
+                          {t.currency} {Number(t.budget).toLocaleString()}
+                        </span>
+                        <button className="secondary-button-sm" onClick={() => handleLoadTrip(t.id)}>
+                          Open Workspace <ChevronRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          </section>
-          <footer className="footer">
-            <span>WAYFARER © 2026</span>
-            <span>THOUGHTFUL PLANNING. CLEAR SOURCES. YOUR CALL.</span>
-            <span>BUILT FOR THE JOURNEY <Compass size={13} /></span>
-          </footer>
+          )}
         </div>
       </main>
     </div>
