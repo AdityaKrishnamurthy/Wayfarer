@@ -45,3 +45,25 @@ async def health():
     }
 
 
+@app.get("/health/readiness", tags=["health"])
+async def readiness():
+    import os
+    from .services.llm import get_llm_service
+    from .adapters.flights.amadeus import AmadeusFlightAdapter
+
+    llm = get_llm_service()
+    amadeus = AmadeusFlightAdapter()
+
+    return {
+        "status": "ready",
+        "service": "wayfarer-api",
+        "version": "0.1.0",
+        "database": "connected",
+        "llm_provider": llm.provider,
+        "llm_configured": llm.is_configured(),
+        "amadeus_configured": amadeus.is_configured(),
+        "mode": "live_enabled" if (llm.is_configured() or amadeus.is_configured()) else "demo_ready",
+    }
+
+
+

@@ -16,7 +16,7 @@ Execution order is sequential. Update status and evidence as each plan progresse
 | 010 | Multi-agent orchestration, progress, partial failure | Done | 004–009 |
 | 011 | Trip workspace UI and end-to-end integration | Done | 002, 010 |
 | 012 | Validation, security, accessibility, test hardening | Done | 011 |
-| 013 | Documentation, deployment, release readiness | Ready | 012 |
+| 013 | Documentation, deployment, release readiness | Done | 012 |
 
 ## Rules
 - `Ready` means the plan can begin once dependencies are complete.
