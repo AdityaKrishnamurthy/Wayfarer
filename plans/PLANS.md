@@ -13,8 +13,8 @@ Execution order is sequential. Update status and evidence as each plan progresse
 | 007 | Activities and destination research agent | Done | 003, 004 |
 | 008 | Itinerary construction agent | Done | 005, 006, 007 |
 | 009 | Deterministic budget engine and budget agent | Done | 005, 006, 007, 008 |
-| 010 | Multi-agent orchestration, progress, partial failure | Ready | 004–009 |
-| 011 | Trip workspace UI and end-to-end integration | Planned | 002, 010 |
+| 010 | Multi-agent orchestration, progress, partial failure | Done | 004–009 |
+| 011 | Trip workspace UI and end-to-end integration | Ready | 002, 010 |
 | 012 | Validation, security, accessibility, test hardening | Planned | 011 |
 | 013 | Documentation, deployment, release readiness | Planned | 012 |
 

@@ -128,6 +128,27 @@ async def confirm_trip_brief(
     return repo.save_trip(trip)
 
 
+@router.post(
+    "/{trip_id}/run",
+    response_model=TripPlan,
+    summary="Trigger multi-agent research and planning orchestration"
+)
+async def run_trip_orchestration(
+    trip_id: str,
+    repo: TripRepository = Depends(get_trip_repository)
+):
+    from ...orchestration import get_orchestrator
+    orchestrator = get_orchestrator()
+    try:
+        return await orchestrator.run(trip_id)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": ErrorCode.NOT_FOUND.value, "message": str(e)}
+        )
+
+
+
 @router.delete(
     "/{trip_id}",
     status_code=status.HTTP_204_NO_CONTENT,

@@ -36,6 +36,6 @@ python -m pytest
 Test success, one-provider failure, all-provider failure, timeout, retry exhaustion, cancellation, and malformed agent output.
 
 ## Completion record
-- Status: Not started
-- Commits: —
-- Verification: —
+- Status: Done
+- Commits: 010: add orchestration observability and resilient workflow
+- Verification: 26 pytest tests passed. Verified user confirmation gating, parallel execution of research agents, graceful partial failure resilience, itinerary & budget aggregation, and validation checks.
