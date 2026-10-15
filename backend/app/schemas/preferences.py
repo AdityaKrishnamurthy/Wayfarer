@@ -1,7 +1,6 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
 from .brief import TripBriefCreate
-from .common import APIError
 
 
 class ParsedPreferenceResult(BaseModel):

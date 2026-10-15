@@ -169,7 +169,7 @@ class PreferenceParserService:
         if not destination or destination.lower() in ["travel", "go", "a", "the"]:
             # Fallback check against well-known cities
             for city in ["Tokyo", "Kyoto", "Paris", "Rome", "London", "New York", "Barcelona", "Berlin", "Singapore"]:
-                if re.search(rf'\bto {city}\b|\bvisit {city}\b|\bin {city}\b', prompt, re.IGNORECASE) or (city.lower() in prompt.lower() and city.lower() != (origin.lower() if 'origin' in locals() and origin else "")):
+                if re.search(rf'\bto {city}\b|\bvisit {city}\b|\bin {city}\b', prompt, re.IGNORECASE) or city.lower() in prompt.lower():
                     destination = city
                     assumptions.append(f"Identified destination '{city}' from destination index")
                     break

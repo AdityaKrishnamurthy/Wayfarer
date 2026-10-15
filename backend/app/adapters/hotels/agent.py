@@ -31,7 +31,6 @@ class HotelAgent:
             return envelope
 
         options = envelope.data
-        nights = max(1, (brief.end_date - brief.start_date).days)
 
         # Budget allowance heuristic for stay: 35-50% of total budget
         target_hotel_budget = brief.budget * 0.45 if brief.budget > 0 else 10000.0

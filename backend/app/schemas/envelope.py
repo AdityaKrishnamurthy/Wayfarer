@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Generic, TypeVar, Optional, List, Any
+from typing import Generic, TypeVar, Optional, List
 from pydantic import BaseModel, Field
 from .common import ProviderSource, APIError
 

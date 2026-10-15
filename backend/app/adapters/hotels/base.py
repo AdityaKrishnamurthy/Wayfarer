@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import date
-from typing import Optional, List
+from typing import List
 from ...schemas import HotelOption, Currency, AgentResultEnvelope
 
 

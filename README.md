@@ -1,5 +1,7 @@
 # Wayfarer
 
+[![CI](https://github.com/AdityaKrishnamurthy/Wayfarer/actions/workflows/ci.yml/badge.svg)](https://github.com/AdityaKrishnamurthy/Wayfarer/actions/workflows/ci.yml)
+
 A budget-aware, multi-agent travel planning assistant. Describe a trip in plain language. Wayfarer then confirms the brief with you, researches flights, stays and things to do in parallel, builds a day-by-day itinerary and works out a deterministic budget. Every result shows where it came from.
 
 Built with **React + TypeScript + Vite** (frontend) and **FastAPI + Python** (backend).

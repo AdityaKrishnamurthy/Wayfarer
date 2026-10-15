@@ -11,7 +11,6 @@ from ...schemas import (
     TripSelectionUpdate,
     ParsedPreferenceResult,
     ParsePreferenceRequest,
-    APIError,
     ErrorCode,
 )
 from ...db import TripRepository, get_trip_repository

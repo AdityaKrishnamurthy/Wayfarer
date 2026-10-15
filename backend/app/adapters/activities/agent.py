@@ -4,7 +4,6 @@ from ...schemas import (
     ActivityOption,
     AgentResultEnvelope,
     AgentStatus,
-    TravelPace,
 )
 from .base import ActivitiesProvider
 from .demo import DemoActivitiesAdapter

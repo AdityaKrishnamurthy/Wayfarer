@@ -3,7 +3,7 @@ import json
 import os
 from datetime import datetime
 from typing import Optional, List
-from ..schemas import TripPlan, TripBrief, TripListItem
+from ..schemas import TripPlan, TripListItem
 from ..schemas.common import utc_now
 
 

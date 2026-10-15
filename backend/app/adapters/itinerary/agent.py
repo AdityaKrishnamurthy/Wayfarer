@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import List, Optional, Set
 from ...schemas import (
     TripBrief,

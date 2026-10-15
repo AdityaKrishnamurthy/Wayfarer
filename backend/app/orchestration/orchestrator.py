@@ -1,7 +1,7 @@
 import asyncio
 import logging
 import uuid
-from typing import Optional, Dict
+from typing import Optional
 from ..schemas import (
     TripPlan,
     AgentStatus,

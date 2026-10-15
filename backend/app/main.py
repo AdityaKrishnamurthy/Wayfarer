@@ -52,7 +52,6 @@ async def health():
 
 @app.get("/health/readiness", tags=["health"])
 async def readiness():
-    import os
     from .services.llm import get_llm_service
     from .adapters.flights.duffel import DuffelFlightAdapter
     from .adapters.hotels.hotelbeds import HotelbedsHotelAdapter

@@ -1,6 +1,6 @@
 import pytest
 from datetime import date
-from app.schemas import TripBrief, Currency, TravelPace, Freshness, AgentStatus, ActivityOption, ProviderSource
+from app.schemas import TripBrief, Currency, TravelPace, Freshness, AgentStatus
 from app.adapters.activities import DemoActivitiesAdapter, OpenTripMapAdapter, ActivitiesAgent
 
 

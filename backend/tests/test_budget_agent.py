@@ -1,7 +1,6 @@
 import pytest
 from datetime import date
-from decimal import Decimal
-from app.schemas import TripBrief, Currency, TravelPace, Freshness, AgentStatus
+from app.schemas import TripBrief, Currency, TravelPace, AgentStatus
 from app.adapters.flights import DemoFlightAdapter
 from app.adapters.hotels import DemoHotelAdapter
 from app.adapters.activities import DemoActivitiesAdapter

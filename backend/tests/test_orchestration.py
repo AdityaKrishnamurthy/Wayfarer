@@ -1,14 +1,7 @@
-import pytest
-from datetime import date
 from fastapi.testclient import TestClient
 from app.main import app
-from app.schemas import TripPlan, AgentStatus, Currency, TravelPace
+from app.schemas import AgentStatus
 from app.orchestration import TripOrchestrator
-from app.adapters.flights import DemoFlightAdapter
-from app.adapters.hotels import DemoHotelAdapter
-from app.adapters.activities import DemoActivitiesAdapter
-from app.adapters.itinerary import ItineraryAgent
-from app.adapters.budget import BudgetAgent
 from app.db import get_trip_repository
 
 client = TestClient(app)

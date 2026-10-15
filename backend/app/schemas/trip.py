@@ -7,7 +7,7 @@ from .hotels import HotelOption
 from .activities import ActivityOption
 from .itinerary import ItineraryPlan
 from .budget import BudgetSummary
-from .envelope import AgentResultEnvelope, AgentStatus
+from .envelope import AgentResultEnvelope
 from .common import utc_now
 
 

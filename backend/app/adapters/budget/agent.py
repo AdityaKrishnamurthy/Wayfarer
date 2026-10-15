@@ -64,7 +64,7 @@ class BudgetAgent:
             )
             if surplus > 200.0:
                 suggestions.append(
-                    f"Surplus allows room for premier dining, private local guiding, or flexible travel insurance."
+                    "Surplus allows room for premier dining, private local guiding, or flexible travel insurance."
                 )
 
         summary.trade_off_suggestions = suggestions
