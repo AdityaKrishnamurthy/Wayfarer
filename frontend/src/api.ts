@@ -15,7 +15,7 @@ export async function parsePreference(prompt: string): Promise<ParsedPreferenceR
     body: JSON.stringify({ prompt }),
   })
   if (!res.ok) {
-    throw new Error(`Failed to parse prompt: ${res.statusText}`)
+    throw new Error(await errorMessage(res, "Failed to parse prompt"))
   }
   return res.json()
 }
@@ -55,7 +55,7 @@ export async function runOrchestration(tripId: string, forceRefresh = false): Pr
     method: 'POST',
   })
   if (!res.ok) {
-    throw new Error(`Failed to execute research agents: ${res.statusText}`)
+    throw new Error(await errorMessage(res, "Failed to execute research agents"))
   }
   return res.json()
 }

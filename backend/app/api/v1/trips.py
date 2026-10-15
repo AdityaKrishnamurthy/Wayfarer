@@ -14,6 +14,7 @@ from ...schemas import (
     ErrorCode,
 )
 from ...db import TripRepository, get_trip_repository
+from ...services.rate_limit import limit_preference_parsing, limit_research
 from ...services.preference_parser import PreferenceParserService, get_preference_parser_service
 
 router = APIRouter(prefix="/trips", tags=["trips"])
@@ -30,6 +31,7 @@ def _reject_past_start(start_date):
 
 @router.post(
     "/parse-preference",
+    dependencies=[Depends(limit_preference_parsing)],
     response_model=ParsedPreferenceResult,
     summary="Parse natural-language trip prompt into structured brief"
 )
@@ -173,6 +175,7 @@ async def confirm_trip_brief(
 
 @router.post(
     "/{trip_id}/run",
+    dependencies=[Depends(limit_research)],
     response_model=TripPlan,
     summary="Trigger multi-agent research and planning orchestration"
 )
