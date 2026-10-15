@@ -1,46 +1,83 @@
-# Wayfarer — Multi-Agent Travel Planning Assistant
+# Wayfarer
 
-A budget-aware, multi-agent travel research and itinerary application built with **React + TypeScript + Vite** and **FastAPI + Python**. Wayfarer coordinates specialist research agents (Intake & Preference, Flight, Accommodation, Destination Exploration, Itinerary Synthesis, and Deterministic Budget Engine) to construct a sourced, transparent, day-by-day expedition plan.
+A budget-aware, multi-agent travel planning assistant. Describe a trip in plain language. Wayfarer then confirms the brief with you, researches flights, stays and things to do in parallel, builds a day-by-day itinerary and works out a deterministic budget. Every result shows where it came from.
 
-> **Status:** All implementation plans (001 through 014) are complete and verified. Supports both live provider adapters (Groq LLM, Duffel, Hotelbeds, OpenTripMap) and self-contained zero-credential demonstration fixtures with honest provenance labels (`live`, `cached`, `estimated`, `demo`).
+Built with **React + TypeScript + Vite** (frontend) and **FastAPI + Python** (backend).
 
----
-
-## Architecture & Specialized Agent Team
-
-1. **Preference Analyst Agent** (`backend/app/services/preference_parser.py`):
-   - Natural language intake powered by Groq LLM (OpenAI-compatible chat completion endpoint).
-   - Surfaces ambiguities, clarifying questions, and assumptions.
-   - Deterministic regex & keyword fallback parser when offline or without credentials.
-2. **Flight Researcher Agent** (`backend/app/adapters/flights/`):
-   - Searches and normalizes flight options via Duffel or labelled demo fixtures.
-   - Evaluates constraints (non-stop preferences, cabin, duration, price) with explainable ranking.
-3. **Stay Researcher Agent** (`backend/app/adapters/hotels/`):
-   - Researches lodging matching dates and occupancy via Hotelbeds (geocoded with OpenStreetMap Nominatim) or labelled demo fixtures.
-   - Calculates total stay vs nightly rates, preserves cancellation policies and amenity tags.
-4. **Local Explorer Agent** (`backend/app/adapters/activities/`):
-   - Discovers cultural sights, culinary walks, and nature trails tailored to user interests and travel pace.
-   - Deduplicates places and avoids fabricating unknown fees.
-5. **Itinerary Architect Agent** (`backend/app/adapters/itinerary/`):
-   - Generates day-by-day expedition timelines (Day 1 arrival through Day N departure).
-   - Bundles geographically sensible activities with estimated transfer buffers.
-6. **Deterministic Budget Engine** (`backend/app/adapters/budget/`):
-   - Calculates financial totals and contingencies using Python `Decimal` arithmetic.
-   - LLMs never compute arithmetic truth. Generates actionable trade-off proposals.
-7. **Validation & Orchestrator** (`backend/app/orchestration/`):
-   - Gated user confirmation before external research executes.
-   - Parallel agent execution with graceful partial failure resilience.
+> Wayfarer is a research and planning tool. It does not book, pay, issue tickets or guarantee prices or availability.
 
 ---
 
-## Quick Start
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Data honesty](#data-honesty)
+- [API](#api)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [Known limitations](#known-limitations)
+
+---
+
+## Features
+
+- **Natural-language intake**: "5 days in Rome from Paris in May, 2 adults, €2,500, food and history". It is parsed into a structured brief with clarifying questions and stated assumptions. It uses Groq when configured and falls back to a deterministic parser otherwise.
+- **Human confirmation gate**: no research runs until you confirm the brief.
+- **Parallel research agents** for flights, accommodation and activities, with explainable ranking.
+- **Day-by-day itinerary** paced to your travel style (relaxed, balanced, fast).
+- **Deterministic budget**: `Decimal` arithmetic in code, with contingency, budget status and trade-off suggestions. No LLM arithmetic.
+- **Change your picks**: choose a different flight or hotel and the itinerary and budget are recalculated and saved.
+- **Edit and re-run**: changing the brief clears outdated results so stale data never stays attached to a trip.
+- **Saved journeys**: reopen or delete earlier trips.
+- **Clickable provenance**: each result links to a page where you can check it, and shows provider, retrieval time and freshness label.
+- **Light and dark themes**, responsive layout, keyboard and screen-reader support.
+
+## How it works
+
+```
+Natural-language request
+        │
+        ▼
+Preference parser (Groq LLM or deterministic fallback)
+        │
+        ▼
+Trip brief ── user confirms ──┐
+                              ▼
+            ┌──────── Orchestrator ────────┐
+            ▼               ▼              ▼
+     Flight agent     Stay agent     Local explorer      (run in parallel,
+       (Duffel)      (Hotelbeds)     (OpenTripMap)        partial failures tolerated)
+            └───────────────┬──────────────┘
+                            ▼
+                    Itinerary agent
+                            ▼
+              Deterministic budget engine
+                            ▼
+                    Validation checks
+```
+
+| Agent | Code | Live provider | Without credentials |
+|---|---|---|---|
+| Preference analyst | `backend/app/services/preference_parser.py` | Groq | Rule-based parser |
+| Flight researcher | `backend/app/adapters/flights/` | Duffel | Labelled demo data |
+| Stay researcher | `backend/app/adapters/hotels/` | Hotelbeds (+ OpenStreetMap Nominatim geocoding) | Labelled demo data |
+| Local explorer | `backend/app/adapters/activities/` | OpenTripMap | Labelled demo data |
+| Itinerary architect | `backend/app/adapters/itinerary/` | n/a | n/a |
+| Budget engine | `backend/app/adapters/budget/` | n/a | n/a |
+| Orchestrator & validation | `backend/app/orchestration/` | n/a | n/a |
+
+## Quick start
 
 ### Prerequisites
-- **Node.js 20+** and npm
-- **Python 3.11+**
-- Git
 
-### One command
+- Windows with PowerShell (the one-command launcher is a PowerShell script)
+- Python 3.11+
+- Node.js 20+ and npm
+
+### Run everything with one command
 
 From the project root:
 
@@ -48,11 +85,20 @@ From the project root:
 npm run dev
 ```
 
-This runs `run.ps1`, which installs anything missing on first run, starts the backend (port 8000) and frontend (port 5173), and stops both on Ctrl+C. Open [http://localhost:5173](http://localhost:5173). Restart it after changing `backend/.env`.
+This runs `run.ps1`, which:
 
-The steps below start each part separately.
+1. Creates the Python virtual environment and installs backend packages if missing.
+2. Installs frontend packages if missing.
+3. Stops any earlier Wayfarer server still holding port 8000 or 5173.
+4. Starts the backend on <http://localhost:8000> and the frontend on <http://localhost:5173>.
 
-### 1. Backend Setup & Run
+Open **<http://localhost:5173>**. Press **Ctrl+C** to stop both servers. Restart after editing `backend/.env` or backend code.
+
+> Run it from the project root. `npm run dev` inside `frontend/` starts only the frontend.
+
+### Run each part separately
+
+Backend:
 
 ```powershell
 cd backend
@@ -62,11 +108,7 @@ python -m pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-- API Documentation: [http://localhost:8000/docs](http://localhost:8000/docs)
-- Health Check: [http://localhost:8000/health](http://localhost:8000/health)
-- Readiness Check: [http://localhost:8000/health/readiness](http://localhost:8000/health/readiness)
-
-### 2. Frontend Setup & Run
+Frontend (in a second terminal):
 
 ```powershell
 cd frontend
@@ -74,74 +116,98 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+On macOS or Linux, use `python3 -m venv .venv` and `source .venv/bin/activate` instead.
 
----
+## Configuration
 
-## Environment Configuration
+Copy `.env.example` to `backend/.env` and fill in what you have. Every key is optional: without provider keys Wayfarer runs entirely on clearly labelled demo data.
 
-Copy `.env.example` to `backend/.env` for local configuration:
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | SQLite location, default `sqlite:///./wayfarer.db` |
+| `CORS_ORIGINS` | Allowed frontend origin, default `http://localhost:5173` |
+| `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | Groq natural-language parsing |
+| `DUFFEL_ACCESS_TOKEN` | Duffel flight search |
+| `HOTELBEDS_API_KEY`, `HOTELBEDS_SECRET`, `HOTELBEDS_ENV` | Hotelbeds hotel search (`test` or `live`) |
+| `ACTIVITIES_PROVIDER`, `ACTIVITIES_API_KEY` | OpenTripMap places |
 
-```env
-APP_ENV=development
-APP_NAME=Wayfarer API
-API_PREFIX=/api/v1
-CORS_ORIGINS=http://localhost:5173
+The frontend calls `http://localhost:8000/api/v1` by default. To point it elsewhere, set `VITE_API_BASE` in `frontend/.env` (see `frontend/.env.example`).
 
-# Database (defaults to local SQLite database: wayfarer.db)
-DATABASE_URL=sqlite:///./wayfarer.db
+### Getting provider keys
 
-# LLM Provider (Groq API key for natural language preference parsing)
-LLM_PROVIDER=groq
-LLM_API_KEY=your_groq_api_key_here
-LLM_MODEL=openai/gpt-oss-120b
+| Provider | Sign up | Free access | Result label |
+|---|---|---|---|
+| Groq | <https://console.groq.com> | Free tier | n/a (parsing only) |
+| Duffel (flights) | <https://app.duffel.com/join> | Test token returns the sandbox airline "Duffel Airways" | `demo` (test token), `live` (live token) |
+| Hotelbeds (hotels) | <https://developer.hotelbeds.com/register/> | Evaluation key, 50 requests/day | `estimated` (evaluation), `live` (`HOTELBEDS_ENV=live`) |
+| OpenTripMap (activities) | <https://opentripmap.io/product> | Free API key | `live` (no admission prices) |
 
-# Flight Provider (Duffel; a duffel_test_ token returns sandbox "Duffel Airways" offers labelled demo)
-DUFFEL_ACCESS_TOKEN=
+`GET /health/readiness` shows which providers are configured under `providers_configured`. Amadeus Self-Service, used in earlier versions, was shut down by Amadeus in July 2026 and has been removed.
 
-# Hotel Provider (Hotelbeds APItude; evaluation key = 50 requests/day, results labelled estimated)
-HOTELBEDS_API_KEY=
-HOTELBEDS_SECRET=
-HOTELBEDS_ENV=test
+## Data honesty
 
-# Activities & Places Provider
-ACTIVITIES_PROVIDER=opentripmap
-ACTIVITIES_API_KEY=
-```
+- **Freshness labels** on every result: `live` (provider confirmed), `estimated` (real source, indicative price), `cached`, or `demo` (sample data).
+- **Demo data is generic and fictional**: carriers such as "Demo Air", hotels named after your destination, no real brands, no invented airport codes. Demo prices are placeholders, not quotes or currency conversions.
+- **No silent fallback**: if a configured provider fails, the agent reports the failure. It never swaps in demo data quietly.
+- **No currency conversion**: offers priced in a currency other than the trip currency are excluded, with a note explaining why.
+- **Unknown prices stay unknown**: activities without a listed price show "Price not listed", and budget lines say "Estimated" unless the price is live.
+- **Secrets stay on the server**: provider keys live in `backend/.env` (git-ignored) and never reach the browser.
 
-*Note: Wayfarer operates seamlessly in Demo mode even if provider credentials are not supplied.* Each agent switches to its live provider only when that provider's credentials are set; `GET /health/readiness` reports which are configured under `providers_configured`. Restart the backend after editing `.env`.
+## API
 
-| Provider | Sign up | Result label |
+Interactive docs: <http://localhost:8000/docs>
+
+| Method | Path | Purpose |
 |---|---|---|
-| Duffel (flights) | https://app.duffel.com/join | `demo` with a test token, `live` with a live token |
-| Hotelbeds (hotels) | https://developer.hotelbeds.com/register/ | `estimated` (evaluation), `live` with `HOTELBEDS_ENV=live` |
-| OpenTripMap (activities) | https://opentripmap.io/product | `live`; admission prices are not supplied |
+| `POST` | `/api/v1/trips/parse-preference` | Parse a natural-language request |
+| `POST` | `/api/v1/trips` | Create a trip brief |
+| `GET` | `/api/v1/trips` | List trips |
+| `GET` | `/api/v1/trips/{id}` | Get a trip plan |
+| `PUT` | `/api/v1/trips/{id}` | Edit the brief (clears research if anything changed) |
+| `POST` | `/api/v1/trips/{id}/confirm` | Confirm the brief |
+| `POST` | `/api/v1/trips/{id}/run` | Run research, itinerary and budget |
+| `PUT` | `/api/v1/trips/{id}/selection` | Choose a flight and/or hotel and recalculate |
+| `DELETE` | `/api/v1/trips/{id}` | Delete a trip |
+| `GET` | `/health`, `/health/readiness` | Health and configuration status |
 
-Offers priced in a currency other than the trip currency are excluded (no currency conversion).
+## Testing
 
----
-
-## Running Automated Tests
-
-### Backend Tests (Pytest)
 ```powershell
+# Backend: 63 tests, provider calls mocked; uses a temporary database
 cd backend
 .\.venv\Scripts\python -m pytest
-```
-*Runs all 48 tests covering health, trips CRUD, preference parsing, flight ranking, accommodation arithmetic, activity deduplication, itinerary timeline, budget calculations, orchestration resilience, security, and Duffel/Hotelbeds/OpenTripMap provider contracts (mocked HTTP).
 
-### Frontend Tests, Typechecks & Build
-```powershell
+# Frontend: type check and production build
 cd frontend
 npm run lint
-npm run test
 npm run build
 ```
 
----
+## Project structure
 
-## Data Honesty & Boundaries
+```
+Wayfarer/
+├── backend/
+│   ├── app/
+│   │   ├── adapters/        # flights, hotels, activities, itinerary, budget agents and providers
+│   │   ├── api/v1/          # REST endpoints
+│   │   ├── db/              # SQLite trip repository
+│   │   ├── orchestration/   # orchestrator and plan validation
+│   │   ├── schemas/         # Pydantic contracts
+│   │   └── services/        # LLM, preference parsing, geocoding
+│   └── tests/
+├── frontend/src/            # React app (App.tsx, api.ts, types.ts, styles.css)
+├── docs/                    # architecture, agent contracts, provider decisions
+├── plans/                   # numbered implementation plans and status
+├── run.ps1                  # one-command launcher
+└── package.json             # `npm run dev` from the root
+```
 
-- **V1 is research and planning only**: It does not book, pay, issue tickets, cancel reservations, or guarantee third-party inventory.
-- **Explicit Provenance**: Every result displays provider name, retrieval timestamp, currency, and freshness label (`live`, `cached`, `estimated`, `demo`).
-- **Zero Secret Leaks**: Server-side credential isolation ensures client bundles and git commits contain no secrets.
+Further reading: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_CONTRACTS.md`](docs/AGENT_CONTRACTS.md), [`docs/PROVIDER_STRATEGY.md`](docs/PROVIDER_STRATEGY.md), [`plans/PLANS.md`](plans/PLANS.md).
+
+## Known limitations
+
+- Live provider integrations are tested against mocked responses. Some request details (Duffel place lookup, Hotelbeds location search fields) should be confirmed on first use with real keys. See `docs/PROVIDER_STRATEGY.md`.
+- No currency conversion, so mismatched-currency offers are hidden.
+- No caching of provider results. The Hotelbeds evaluation quota (50 requests/day) can run out with repeated searches.
+- The one-command launcher is Windows-only. On other systems, start the two parts separately.

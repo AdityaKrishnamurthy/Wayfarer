@@ -18,7 +18,7 @@ Execution order is sequential. Update status and evidence as each plan progresse
 | 012 | Validation, security, accessibility, test hardening | Done | 011 |
 | 013 | Documentation, deployment, release readiness | Done | 012 |
 | 014 | Live provider replacement, clickable provenance | Done | 013 |
-| 015 | Correctness and workspace fixes | In progress | 014 |
+| 015 | Correctness and workspace fixes | Done | 014 |
 
 ## Rules
 - `Ready` means the plan can begin once dependencies are complete.

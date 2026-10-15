@@ -21,6 +21,8 @@ git log --oneline -3
 9. Itinerary slots carried invented fixed costs (25 and 15 in any currency).
 10. Timestamps used deprecated naive `datetime.utcnow()`; browsers parsed them as local time, so "retrieved at" times were shifted.
 11. API base URL was hard-coded to `http://localhost:8000`.
+12. Tests wrote trips into the developer's `wayfarer.db` (found during this plan).
+13. `CORS_ORIGINS` was documented but ignored; origins were hard-coded (found during this plan).
 
 ## Feature
 - Delete a trip from Saved Journeys (backend endpoint already existed).
@@ -48,4 +50,6 @@ cd ..\frontend; npm run lint; npm run build
 Plus a manual API run: create → confirm → run → change selection → edit brief → delete.
 
 ## Completion record
-- Status: In progress
+- Status: Done
+- Verification (2026-11-01): `pytest` 63 passed, without touching `backend/wayfarer.db`; `npm run lint` clean; `npm run build` succeeded. Manual API run against the live server: run, then select another hotel (budget 1558.44 to 1752.84, persisted), then edit the destination (unconfirmed, options cleared); a past start date gives 422; delete gives 204, then GET gives 404; timestamps end in `Z`.
+- Not verified: browser click-through (Chrome extension not connected); live provider calls (no credentials).
