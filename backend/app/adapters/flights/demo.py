@@ -10,7 +10,21 @@ from ...schemas import (
     AgentResultEnvelope,
     AgentStatus,
 )
+from ..demo_pricing import demo_amount, DEMO_PRICE_WARNING
 from .base import FlightProvider
+
+# Fictional carriers only: demo data must never imply a real airline sells these fares.
+# (label, flight number, departure time, duration minutes, stops, base fare per traveller)
+DEMO_ITINERARIES = [
+    ("Demo Air", "DM101", time(9, 30), 165, 0, 240.0),
+    ("Sample Airways", "SA220", time(13, 15), 255, 1, 185.0),
+    ("Placeholder Connect", "PC305", time(19, 40), 150, 0, 310.0),
+]
+
+
+def _place_label(place: str) -> str:
+    # Show the city as typed; never fabricate an IATA code
+    return place.split(",")[0].strip() or place
 
 
 class DemoFlightAdapter(FlightProvider):
@@ -23,135 +37,72 @@ class DemoFlightAdapter(FlightProvider):
         travellers: int = 1,
         currency: Currency = Currency.USD,
     ) -> AgentResultEnvelope[List[FlightOption]]:
-        dep_time_1 = datetime.combine(departure_date, time(9, 30))
-        arr_time_1 = dep_time_1 + timedelta(hours=11, minutes=45)
+        origin_label = _place_label(origin)
+        destination_label = _place_label(destination)
+        trips = 2 if return_date else 1
+        travellers = max(1, travellers)
 
-        dep_time_2 = datetime.combine(departure_date, time(13, 15))
-        arr_time_2 = dep_time_2 + timedelta(hours=14, minutes=20)
-
-        dep_time_3 = datetime.combine(departure_date, time(22, 0))
-        arr_time_3 = dep_time_3 + timedelta(hours=12, minutes=10)
-
-        # Base prices per traveller adjusted for currency
-        multiplier = 83.0 if currency == Currency.INR else (0.92 if currency == Currency.EUR else (0.78 if currency == Currency.GBP else (150.0 if currency == Currency.JPY else 1.0)))
-        base_price_1 = round(780.0 * multiplier * travellers, 2)
-        base_price_2 = round(620.0 * multiplier * travellers, 2)
-        base_price_3 = round(890.0 * multiplier * travellers, 2)
-
-        source_1 = ProviderSource(
-            provider="Demo Flight Feed",
-            external_id="DEMO-FL-001",
-            retrieved_at=datetime.utcnow(),
-            freshness=Freshness.DEMO,
-        )
-        source_2 = ProviderSource(
-            provider="Demo Flight Feed",
-            external_id="DEMO-FL-002",
-            retrieved_at=datetime.utcnow(),
-            freshness=Freshness.DEMO,
-        )
-        source_3 = ProviderSource(
-            provider="Demo Flight Feed",
-            external_id="DEMO-FL-003",
-            retrieved_at=datetime.utcnow(),
-            freshness=Freshness.DEMO,
-        )
-
-        options = [
-            FlightOption(
-                id=f"fl_{uuid.uuid4().hex[:8]}",
-                airline="Japan Airlines",
-                flight_number="JL042",
-                departure_airport=f"{origin[:3].upper()} Airport",
-                arrival_airport=f"{destination[:3].upper()} Intl",
-                departure_time=dep_time_1,
-                arrival_time=arr_time_1,
-                duration_minutes=705,
-                stops=0,
-                price=base_price_1,
-                currency=currency,
-                cabin_class="economy",
-                segments=[
+        options: List[FlightOption] = []
+        sources: List[ProviderSource] = []
+        for index, (carrier, number, departs, duration, stops, base_fare) in enumerate(DEMO_ITINERARIES, start=1):
+            dep = datetime.combine(departure_date, departs)
+            arr = dep + timedelta(minutes=duration)
+            source = ProviderSource(
+                provider="Demo Flight Feed",
+                external_id=f"DEMO-FL-00{index}",
+                retrieved_at=datetime.utcnow(),
+                freshness=Freshness.DEMO,
+            )
+            sources.append(source)
+            if stops:
+                first_leg = duration // 2 - 30
+                layover_arr = dep + timedelta(minutes=first_leg)
+                second_dep = layover_arr + timedelta(minutes=60)
+                segments = [
                     FlightSegment(
-                        departure_airport=f"{origin[:3].upper()} Airport",
-                        arrival_airport=f"{destination[:3].upper()} Intl",
-                        departure_time=dep_time_1,
-                        arrival_time=arr_time_1,
-                        carrier="Japan Airlines",
-                        flight_number="JL042",
-                        duration_minutes=705,
-                    )
-                ],
-                source=source_1,
-            ),
-            FlightOption(
-                id=f"fl_{uuid.uuid4().hex[:8]}",
-                airline="Qatar Airways",
-                flight_number="QR128",
-                departure_airport=f"{origin[:3].upper()} Airport",
-                arrival_airport=f"{destination[:3].upper()} Intl",
-                departure_time=dep_time_2,
-                arrival_time=arr_time_2,
-                duration_minutes=860,
-                stops=1,
-                price=base_price_2,
-                currency=currency,
-                cabin_class="economy",
-                segments=[
-                    FlightSegment(
-                        departure_airport=f"{origin[:3].upper()} Airport",
-                        arrival_airport="DOH",
-                        departure_time=dep_time_2,
-                        arrival_time=dep_time_2 + timedelta(hours=6, minutes=30),
-                        carrier="Qatar Airways",
-                        flight_number="QR128",
-                        duration_minutes=390,
+                        departure_airport=origin_label, arrival_airport="Connection",
+                        departure_time=dep, arrival_time=layover_arr,
+                        carrier=carrier, flight_number=number, duration_minutes=first_leg,
                     ),
                     FlightSegment(
-                        departure_airport="DOH",
-                        arrival_airport=f"{destination[:3].upper()} Intl",
-                        departure_time=dep_time_2 + timedelta(hours=8, minutes=30),
-                        arrival_time=arr_time_2,
-                        carrier="Qatar Airways",
-                        flight_number="QR812",
-                        duration_minutes=470,
+                        departure_airport="Connection", arrival_airport=destination_label,
+                        departure_time=second_dep, arrival_time=arr,
+                        carrier=carrier, flight_number=f"{number}B",
+                        duration_minutes=int((arr - second_dep).total_seconds() // 60),
                     ),
-                ],
-                source=source_2,
-            ),
-            FlightOption(
-                id=f"fl_{uuid.uuid4().hex[:8]}",
-                airline="All Nippon Airways",
-                flight_number="NH218",
-                departure_airport=f"{origin[:3].upper()} Airport",
-                arrival_airport=f"{destination[:3].upper()} Intl",
-                departure_time=dep_time_3,
-                arrival_time=arr_time_3,
-                duration_minutes=730,
-                stops=0,
-                price=base_price_3,
-                currency=currency,
-                cabin_class="economy",
-                segments=[
+                ]
+            else:
+                segments = [
                     FlightSegment(
-                        departure_airport=f"{origin[:3].upper()} Airport",
-                        arrival_airport=f"{destination[:3].upper()} Intl",
-                        departure_time=dep_time_3,
-                        arrival_time=arr_time_3,
-                        carrier="All Nippon Airways",
-                        flight_number="NH218",
-                        duration_minutes=730,
+                        departure_airport=origin_label, arrival_airport=destination_label,
+                        departure_time=dep, arrival_time=arr,
+                        carrier=carrier, flight_number=number, duration_minutes=duration,
                     )
-                ],
-                source=source_3,
-            ),
-        ]
+                ]
+            options.append(
+                FlightOption(
+                    id=f"fl_{uuid.uuid4().hex[:8]}",
+                    airline=carrier,
+                    flight_number=number,
+                    departure_airport=origin_label,
+                    arrival_airport=destination_label,
+                    departure_time=dep,
+                    arrival_time=arr,
+                    duration_minutes=duration,
+                    stops=stops,
+                    price=demo_amount(base_fare * travellers * trips, currency),
+                    currency=currency,
+                    cabin_class="economy",
+                    segments=segments,
+                    source=source,
+                )
+            )
 
         return AgentResultEnvelope[List[FlightOption]](
             agent_name="Flight researcher",
             status=AgentStatus.SUCCESS,
             data=options,
-            sources=[source_1, source_2, source_3],
-            warnings=["Demonstration data: flight availability and pricing are illustrative."],
+            sources=sources,
+            warnings=["Demonstration data: fictional carriers; flight availability and pricing are illustrative.", DEMO_PRICE_WARNING],
             duration_ms=45,
         )

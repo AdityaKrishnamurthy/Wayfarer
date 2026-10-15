@@ -74,12 +74,11 @@ class ItineraryAgent:
                         ItinerarySlot(
                             time_window="evening",
                             title="Neighbourhood Welcome Walk & Dinner",
-                            description="Take a leisurely orientation stroll around the local district and sample regional dining.",
-                            estimated_cost=25.0,
+                            description="Take a leisurely orientation stroll around the local district and sample regional dining. Meal costs are covered by the budget contingency, not priced here.",
+                            estimated_cost=0.0,
                             transfer_notes="Local walking distance."
                         )
                     )
-                    daily_cost += 25.0
 
             # Last Day: Check-out & Departure
             elif day_idx == total_days - 1:
@@ -102,12 +101,11 @@ class ItineraryAgent:
                         ItinerarySlot(
                             time_window="morning",
                             title="Souvenir Shopping & Café Relaxation",
-                            description="Pick up local crafts, confectioneries, and enjoy a quiet morning coffee.",
-                            estimated_cost=15.0,
+                            description="Pick up local crafts, confectioneries, and enjoy a quiet morning coffee. Spending is covered by the budget contingency, not priced here.",
+                            estimated_cost=0.0,
                             transfer_notes="Walking distance near hotel."
                         )
                     )
-                    daily_cost += 15.0
 
                 slots.append(
                     ItinerarySlot(
