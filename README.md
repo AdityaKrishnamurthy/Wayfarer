@@ -2,7 +2,7 @@
 
 A budget-aware, multi-agent travel research and itinerary application built with **React + TypeScript + Vite** and **FastAPI + Python**. Wayfarer coordinates specialist research agents (Intake & Preference, Flight, Accommodation, Destination Exploration, Itinerary Synthesis, and Deterministic Budget Engine) to construct a sourced, transparent, day-by-day expedition plan.
 
-> **Status:** All implementation plans (001 through 013) are complete and verified. Supports both live provider adapters (Groq LLM, Amadeus, OpenTripMap) and self-contained zero-credential demonstration fixtures with honest provenance labels (`live`, `cached`, `estimated`, `demo`).
+> **Status:** All implementation plans (001 through 014) are complete and verified. Supports both live provider adapters (Groq LLM, Duffel, Hotelbeds, OpenTripMap) and self-contained zero-credential demonstration fixtures with honest provenance labels (`live`, `cached`, `estimated`, `demo`).
 
 ---
 
@@ -13,10 +13,10 @@ A budget-aware, multi-agent travel research and itinerary application built with
    - Surfaces ambiguities, clarifying questions, and assumptions.
    - Deterministic regex & keyword fallback parser when offline or without credentials.
 2. **Flight Researcher Agent** (`backend/app/adapters/flights/`):
-   - Searches and normalizes flight options via Amadeus Self-Service or realistic demo fixtures.
+   - Searches and normalizes flight options via Duffel or labelled demo fixtures.
    - Evaluates constraints (non-stop preferences, cabin, duration, price) with explainable ranking.
 3. **Stay Researcher Agent** (`backend/app/adapters/hotels/`):
-   - Researches lodging matching dates and occupancy.
+   - Researches lodging matching dates and occupancy via Hotelbeds (geocoded with OpenStreetMap Nominatim) or labelled demo fixtures.
    - Calculates total stay vs nightly rates, preserves cancellation policies and amenity tags.
 4. **Local Explorer Agent** (`backend/app/adapters/activities/`):
    - Discovers cultural sights, culinary walks, and nature trails tailored to user interests and travel pace.
@@ -84,16 +84,28 @@ LLM_PROVIDER=groq
 LLM_API_KEY=your_groq_api_key_here
 LLM_MODEL=openai/gpt-oss-120b
 
-# Flight Provider (Amadeus test credentials)
-AMADEUS_CLIENT_ID=
-AMADEUS_CLIENT_SECRET=
+# Flight Provider (Duffel; a duffel_test_ token returns sandbox "Duffel Airways" offers labelled demo)
+DUFFEL_ACCESS_TOKEN=
+
+# Hotel Provider (Hotelbeds APItude; evaluation key = 50 requests/day, results labelled estimated)
+HOTELBEDS_API_KEY=
+HOTELBEDS_SECRET=
+HOTELBEDS_ENV=test
 
 # Activities & Places Provider
 ACTIVITIES_PROVIDER=opentripmap
 ACTIVITIES_API_KEY=
 ```
 
-*Note: Wayfarer operates seamlessly in Demo mode even if provider credentials are not supplied.*
+*Note: Wayfarer operates seamlessly in Demo mode even if provider credentials are not supplied.* Each agent switches to its live provider only when that provider's credentials are set; `GET /health/readiness` reports which are configured under `providers_configured`. Restart the backend after editing `.env`.
+
+| Provider | Sign up | Result label |
+|---|---|---|
+| Duffel (flights) | https://app.duffel.com/join | `demo` with a test token, `live` with a live token |
+| Hotelbeds (hotels) | https://developer.hotelbeds.com/register/ | `estimated` (evaluation), `live` with `HOTELBEDS_ENV=live` |
+| OpenTripMap (activities) | https://opentripmap.io/product | `live`; admission prices are not supplied |
+
+Offers priced in a currency other than the trip currency are excluded (no currency conversion).
 
 ---
 
@@ -104,7 +116,7 @@ ACTIVITIES_API_KEY=
 cd backend
 .\.venv\Scripts\python -m pytest
 ```
-*Runs all 30 tests covering health, trips CRUD, preference parsing, flight ranking, accommodation arithmetic, activity deduplication, itinerary timeline, budget calculations, orchestration resilience, and security.*
+*Runs all 48 tests covering health, trips CRUD, preference parsing, flight ranking, accommodation arithmetic, activity deduplication, itinerary timeline, budget calculations, orchestration resilience, security, and Duffel/Hotelbeds/OpenTripMap provider contracts (mocked HTTP).
 
 ### Frontend Tests, Typechecks & Build
 ```powershell

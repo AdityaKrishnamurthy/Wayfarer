@@ -51,4 +51,8 @@ cd ..\frontend; npm run lint; npm run build
 Plus a manual run of the app in demo mode.
 
 ## Completion record
-- Status: In progress
+- Status: Done
+- Commits: cad9efb (decision), 0b4d3ef (Duffel), 9e2ae67 (Hotelbeds), aecff54 (OpenTripMap), 1d8cf45 (provenance links), plus the docs commit.
+- Verification (2026-10-31): `pytest` 48 passed; `npm run lint` clean; `npm run build` succeeded. Real Nominatim geocoding returned coordinates for Rome and Kyoto. Manual API run in demo mode (Paris to Rome): all agents `success`, freshness `demo`, no fake source URLs, every budget line flagged estimated.
+- Not verified: live Duffel, Hotelbeds and OpenTripMap calls (no credentials in this environment); browser click-through (Chrome extension not connected).
+- Also fixed: agent status cards fell back to `LIVE` with no sources; hotel cards showed a fabricated `4.5` rating when none was supplied; budget marked demo flight/hotel prices "Confirmed".
