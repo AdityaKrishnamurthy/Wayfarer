@@ -75,7 +75,6 @@ Trip brief ── user confirms ──┐
 
 ### Prerequisites
 
-- Windows with PowerShell (the one-command launcher is a PowerShell script)
 - Python 3.11+
 - Node.js 24 and npm
 
@@ -126,6 +125,8 @@ Copy `.env.example` to `backend/.env` and fill in what you have. Every key is op
 | `HOTELBEDS_API_KEY`, `HOTELBEDS_SECRET`, `HOTELBEDS_ENV` | Hotelbeds hotel search (`test` or `live`) |
 | `ACTIVITIES_PROVIDER`, `ACTIVITIES_API_KEY` | OpenTripMap places |
 
+Set `FLIGHT_CACHE_TTL_SECONDS`, `HOTEL_CACHE_TTL_SECONDS`, or `ACTIVITY_CACHE_TTL_SECONDS` to change the cache lifetime, or use `0` to disable that provider's cache. `/health/readiness` reports hits, misses, hit rate, and avoided provider searches since the process started. Force refreshes are excluded from the hit rate.
+
 The frontend calls `http://localhost:8000/api/v1` by default. To point it elsewhere, set `VITE_API_BASE` in `frontend/.env` (see `frontend/.env.example`).
 
 ### Getting provider keys
@@ -168,7 +169,7 @@ Interactive docs: <http://localhost:8000/docs>
 ## Testing
 
 ```powershell
-# Backend: 63 tests, provider calls mocked; uses a temporary database
+# Backend: provider calls mocked; uses a temporary database
 cd backend
 .\.venv\Scripts\python -m pytest
 
@@ -203,5 +204,5 @@ Further reading: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_CO
 
 - Live provider integrations are tested against mocked responses. Some request details (Duffel place lookup, Hotelbeds location search fields) should be confirmed on first use with real keys. See `docs/PROVIDER_STRATEGY.md`.
 - No currency conversion, so mismatched-currency offers are hidden.
-- No caching of provider results. The Hotelbeds evaluation quota (50 requests/day) can run out with repeated searches.
+- Provider results use a SQLite cache. Defaults are 15 minutes for flights, 60 minutes for stays, and 24 hours for activities. Cached sources retain their original retrieval time. **Refresh live prices** bypasses the cache and may consume provider quota.
 - The one-command launcher is Windows-only. On other systems, start the two parts separately.

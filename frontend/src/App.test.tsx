@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
-import { createTrip, listTrips } from './api'
+import { confirmTripBrief, createTrip, listTrips, runOrchestration } from './api'
 import type { BudgetSummary, TripPlan } from './types'
 
-vi.mock('./api', () => ({ createTrip: vi.fn(), listTrips: vi.fn() }))
+vi.mock('./api', () => ({
+  confirmTripBrief: vi.fn(), createTrip: vi.fn(), listTrips: vi.fn(), runOrchestration: vi.fn(),
+}))
 
 const budget: BudgetSummary = {
   total_budget: 4500, currency: 'USD', flight_cost: 1200, hotel_cost: 1800,
@@ -104,4 +106,15 @@ it('renders itemized amounts, estimate labels, and a surplus', async () => {
 it('shows the deficit with a negative balance', async () => {
   await openBudget({ ...budget, total_estimated_cost: 4600, remaining_balance: -100, is_within_budget: false })
   expect(within(screen.getByRole('table')).getByText('$-100.00')).toBeTruthy()
+})
+
+it('requests a cache bypass when refreshing live prices', async () => {
+  const saved = plan(budget)
+  saved.brief.confirmed_by_user = true
+  vi.mocked(createTrip).mockResolvedValue(saved)
+  vi.mocked(confirmTripBrief).mockResolvedValue(saved)
+  vi.mocked(runOrchestration).mockResolvedValue(saved)
+  submit()
+  fireEvent.click(await screen.findByRole('button', { name: 'Refresh live prices' }))
+  await waitFor(() => expect(runOrchestration).toHaveBeenCalledWith(saved.trip_id, true))
 })

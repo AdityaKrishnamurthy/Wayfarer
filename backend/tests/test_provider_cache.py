@@ -60,6 +60,15 @@ def test_repeat_returns_cached_sources_without_provider_call(
     assert all(source.freshness == Freshness.CACHED for source in second.sources)
     assert [source.retrieved_at for source in first.sources] == [source.retrieved_at for source in second.sources]
 
+    refreshed = asyncio.run(planner.execute(brief, force_refresh=True))
+    assert search.await_count == 2
+    assert all(item.source.freshness == Freshness.LIVE for item in refreshed.data)
+    cached_again = asyncio.run(planner.execute(brief))
+    assert search.await_count == 2
+    assert [source.retrieved_at for source in cached_again.sources] == [
+        source.retrieved_at for source in refreshed.sources
+    ]
+
 
 def test_force_refresh_reaches_orchestrator(brief, monkeypatch):
     from fastapi.testclient import TestClient
@@ -87,3 +96,23 @@ def test_readiness_reports_provider_cache_counts(monkeypatch):
     assert response.json()["provider_cache"] == {
         "hits": 3, "misses": 1, "hit_rate": 0.75, "quota_calls_saved": 3,
     }
+
+
+def test_persistent_cache_expires_at_ttl_boundary(cache_db, monkeypatch):
+    from app.db import repository
+
+    monkeypatch.setattr(repository, "time", lambda: 100.0)
+    cache_db.save_provider_response("duffel", "key", '{"offers":[]}', 10)
+    second = TripRepository(cache_db.db_path)
+    monkeypatch.setattr(repository, "time", lambda: 109.0)
+    assert second.get_provider_response("duffel", "key", 10) == '{"offers":[]}'
+    monkeypatch.setattr(repository, "time", lambda: 110.0)
+    assert second.get_provider_response("duffel", "key", 10) is None
+
+
+def test_request_key_preserves_date_currency_and_provider_mode():
+    key = provider_cache.request_hash(mode="test", destination="Kyoto", currency="USD", travellers=2)
+    assert key == provider_cache.request_hash(travellers=2, currency="usd", destination="  kyoto ", mode="test")
+    assert key != provider_cache.request_hash(mode="live", destination="Kyoto", currency="USD", travellers=2)
+    assert key != provider_cache.request_hash(mode="test", destination="Kyoto", currency="JPY", travellers=2)
+    assert provider_cache.request_hash(date=date(2027, 4, 10)) != provider_cache.request_hash(date=date(2027, 4, 11))
