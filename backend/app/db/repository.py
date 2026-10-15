@@ -1,7 +1,9 @@
+from contextlib import closing
 import sqlite3
 import json
 import os
 from datetime import datetime
+from time import time
 from typing import Optional, List
 from ..schemas import TripPlan, TripListItem
 from ..schemas.common import utc_now
@@ -25,7 +27,7 @@ class TripRepository:
         return conn
 
     def _init_db(self):
-        with self._get_connection() as conn:
+        with closing(self._get_connection()) as conn, conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS trips (
                     id TEXT PRIMARY KEY,
@@ -41,7 +43,41 @@ class TripRepository:
                     updated_at TEXT NOT NULL
                 )
             """)
-            conn.commit()
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS provider_cache (
+                    provider TEXT NOT NULL,
+                    request_hash TEXT NOT NULL,
+                    response_json TEXT NOT NULL,
+                    fetched_at REAL NOT NULL,
+                    ttl_seconds INTEGER NOT NULL,
+                    PRIMARY KEY (provider, request_hash)
+                )
+            """)
+
+    def get_provider_response(self, provider: str, key: str, ttl_seconds: int) -> str | None:
+        with closing(self._get_connection()) as conn, conn:
+            row = conn.execute(
+                """SELECT response_json FROM provider_cache
+                   WHERE provider = ? AND request_hash = ?
+                   AND fetched_at + min(ttl_seconds, ?) > ?""",
+                (provider, key, ttl_seconds, time()),
+            ).fetchone()
+        return row["response_json"] if row is not None else None
+
+    def save_provider_response(self, provider: str, key: str, response_json: str, ttl_seconds: int) -> None:
+        now = time()
+        with closing(self._get_connection()) as conn, conn:
+            conn.execute("DELETE FROM provider_cache WHERE fetched_at + ttl_seconds <= ?", (now,))
+            conn.execute(
+                """INSERT INTO provider_cache (provider, request_hash, response_json, fetched_at, ttl_seconds)
+                   VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT(provider, request_hash) DO UPDATE SET
+                       response_json = excluded.response_json,
+                       fetched_at = excluded.fetched_at,
+                       ttl_seconds = excluded.ttl_seconds
+                   WHERE excluded.fetched_at >= provider_cache.fetched_at""",
+                (provider, key, response_json, now, ttl_seconds),
+            )
 
     def save_trip(self, plan: TripPlan) -> TripPlan:
         plan.updated_at = utc_now()
