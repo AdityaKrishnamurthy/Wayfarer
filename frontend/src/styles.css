@@ -311,6 +311,11 @@ h2 { font: 400 27px/1.15 'DM Serif Display', Georgia, serif; letter-spacing: -.3
 .meta-pair { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .price-tag { font: 700 16px 'DM Mono', monospace; color: var(--primary); }
 .card-foot { margin-top: 10px; font-size: 10px; color: var(--text-muted); }
+.saved-card-actions { display: flex; align-items: center; gap: 8px; }
+.icon-button-sm { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+.icon-button-sm:hover, .icon-button-sm:focus-visible { color: var(--danger); border-color: var(--danger); }
+.danger-button-sm { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--danger); background: var(--danger); color: #fff; font-size: 12px; cursor: pointer; }
+.select-btn:disabled { cursor: default; opacity: 0.85; }
 .source-link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; gap: 3px; }
 .source-link:hover, .source-link:focus-visible { text-decoration-thickness: 2px; }
 .empty-slot-text { font-size: 12px; color: var(--text-muted); font-style: italic; margin: 16px 0 0; }

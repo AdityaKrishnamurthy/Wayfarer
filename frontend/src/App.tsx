@@ -3,7 +3,7 @@ import {
   ArrowUpRight, Plane, Hotel, MapPin, CalendarDays, Wallet,
   Compass, Sun, Moon, Sparkles, ChevronRight, ShieldCheck,
   CircleCheck, AlertTriangle, Clock, ExternalLink,
-  RotateCcw, Check, Tag, Info, Layers, RefreshCw, X, Menu
+  RotateCcw, Check, Tag, Info, Layers, RefreshCw, X, Menu, Trash2
 } from 'lucide-react'
 import {
   TripPlan,
@@ -20,6 +20,9 @@ import {
   runOrchestration,
   listTrips,
   getTrip,
+  updateTrip,
+  updateSelection,
+  deleteTrip,
 } from './api'
 
 type Theme = 'light' | 'dark'
@@ -27,9 +30,9 @@ type ActiveTab = 'overview' | 'flights' | 'hotels' | 'activities' | 'itinerary' 
 type AppView = 'planner' | 'workspace' | 'saved'
 
 const DEFAULT_INTEREST_SUGGESTIONS = [
-  'Culinary & Food', 'Ancient Temples', 'History & Heritage',
-  'Zen Gardens', 'Nature & Hiking', 'Art & Museums',
-  'Tea Ceremonies', 'Local Markets', 'Photography'
+  'Culinary & Food', 'History & Heritage', 'Art & Museums',
+  'Nature & Hiking', 'Architecture', 'Local Markets',
+  'Religious Sites', 'Beaches', 'Photography'
 ]
 
 function SourceLink({ source, detail }: { source: ProviderSource; detail?: string }) {
@@ -59,9 +62,18 @@ function agentFreshnessLabel(envelope: AgentResultEnvelope): string {
 }
 
 function getInitialTheme(): Theme {
-  const saved = localStorage.getItem('wayfarer-theme')
-  if (saved === 'dark' || saved === 'light') return saved
+  try {
+    const saved = localStorage.getItem('wayfarer-theme')
+    if (saved === 'dark' || saved === 'light') return saved
+  } catch {
+    // Storage can be blocked (private mode, strict privacy settings); fall back to the OS preference
+  }
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function todayIso(): string {
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 
 export default function App() {
@@ -84,7 +96,7 @@ export default function App() {
   const [currency, setCurrency] = useState<Currency>('USD')
   const [budget, setBudget] = useState(4500)
   const [pace, setPace] = useState<TravelPace>('balanced')
-  const [interests, setInterests] = useState<string[]>(['Culinary & Food', 'Ancient Temples', 'Zen Gardens'])
+  const [interests, setInterests] = useState<string[]>(['Culinary & Food', 'History & Heritage'])
   const [customInterest, setCustomInterest] = useState('')
 
   // Active trip & workspace state
@@ -93,10 +105,17 @@ export default function App() {
   const [isRunningAgents, setIsRunningAgents] = useState(false)
   const [savedTripsList, setSavedTripsList] = useState<any[]>([])
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [editingTripId, setEditingTripId] = useState<string | null>(null)
+  const [isUpdatingSelection, setIsUpdatingSelection] = useState(false)
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('wayfarer-theme', theme)
+    try {
+      localStorage.setItem('wayfarer-theme', theme)
+    } catch {
+      // Theme still applies for this session when storage is unavailable
+    }
   }, [theme])
 
   // Load saved trips on mount
@@ -162,7 +181,7 @@ export default function App() {
   // Create brief and initialize trip
   async function handleCreateTripBrief() {
     setIsCreatingTrip(true)
-    setStatusMessage('Creating trip brief and initializing workspace...')
+    setStatusMessage(editingTripId ? 'Saving changes to trip brief...' : 'Creating trip brief and initializing workspace...')
     try {
       const payload = {
         origin,
@@ -177,14 +196,19 @@ export default function App() {
         hard_constraints: ['Preserve provenance links'],
         soft_preferences: ['Central location preferred'],
       }
-      const plan = await createTrip(payload)
+      const plan = editingTripId ? await updateTrip(editingTripId, payload) : await createTrip(payload)
       setActivePlan(plan)
+      setEditingTripId(null)
       setView('workspace')
       setActiveTab('overview')
-      setStatusMessage('Trip brief created. Confirm to deploy research agents.')
+      setStatusMessage(
+        plan.brief.confirmed_by_user
+          ? 'No changes to the brief; research results kept.'
+          : 'Trip brief saved. Confirm to deploy research agents.'
+      )
       loadSavedTrips()
     } catch (e: any) {
-      setStatusMessage(`Failed to create trip: ${e.message}`)
+      setStatusMessage(`Failed to save trip: ${e.message}`)
     } finally {
       setIsCreatingTrip(false)
     }
@@ -207,6 +231,61 @@ export default function App() {
       setStatusMessage(`Agent research error: ${e.message}`)
     } finally {
       setIsRunningAgents(false)
+    }
+  }
+
+  function handleEditBrief() {
+    if (!activePlan) return
+    const b = activePlan.brief
+    setOrigin(b.origin)
+    setDestination(b.destination)
+    setStartDate(b.start_date)
+    setEndDate(b.end_date)
+    setTravellers(b.travellers_count)
+    setCurrency(b.currency)
+    setBudget(b.budget)
+    setPace(b.pace)
+    setInterests(b.interests)
+    setEditingTripId(activePlan.trip_id)
+    setView('planner')
+    setStatusMessage('Editing this trip. Changing any detail clears its research so it can be re-run.')
+  }
+
+  function handleCancelEdit() {
+    setEditingTripId(null)
+    setView('workspace')
+    setStatusMessage(null)
+  }
+
+  async function handleSelect(selection: { flight_id?: string; hotel_id?: string }) {
+    if (!activePlan) return
+    setIsUpdatingSelection(true)
+    try {
+      const plan = await updateSelection(activePlan.trip_id, selection)
+      setActivePlan(plan)
+      setStatusMessage('Selection saved. Itinerary and budget recalculated.')
+    } catch (e: any) {
+      setStatusMessage(`Could not update selection: ${e.message}`)
+    } finally {
+      setIsUpdatingSelection(false)
+    }
+  }
+
+  async function handleDeleteTrip(tripId: string) {
+    try {
+      await deleteTrip(tripId)
+      if (activePlan?.trip_id === tripId) {
+        setActivePlan(null)
+      }
+      if (editingTripId === tripId) {
+        setEditingTripId(null)
+      }
+      setStatusMessage('Trip deleted.')
+      loadSavedTrips()
+    } catch (e: any) {
+      setStatusMessage(`Could not delete trip: ${e.message}`)
+    } finally {
+      setPendingDeleteId(null)
     }
   }
 
@@ -447,7 +526,7 @@ export default function App() {
                     <label htmlFor="field-start"><span>DEPARTURE DATE</span></label>
                     <div className="input-wrap">
                       <CalendarDays size={16} />
-                      <input id="field-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                      <input id="field-start" type="date" value={startDate} min={todayIso()} onChange={(e) => setStartDate(e.target.value)} required />
                     </div>
                   </div>
 
@@ -455,7 +534,7 @@ export default function App() {
                     <label htmlFor="field-end"><span>RETURN DATE</span></label>
                     <div className="input-wrap">
                       <CalendarDays size={16} />
-                      <input id="field-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} required />
+                      <input id="field-end" type="date" value={endDate} min={startDate || todayIso()} onChange={(e) => setEndDate(e.target.value)} required />
                     </div>
                   </div>
 
@@ -547,9 +626,16 @@ export default function App() {
                     onClick={handleCreateTripBrief}
                     disabled={isCreatingTrip}
                   >
-                    {isCreatingTrip ? 'Initializing workspace...' : 'Create trip brief & proceed to workspace'}
+                    {isCreatingTrip
+                      ? (editingTripId ? 'Saving changes...' : 'Initializing workspace...')
+                      : (editingTripId ? 'Save changes to this trip' : 'Create trip brief & proceed to workspace')}
                     <ArrowUpRight size={17} />
                   </button>
+                  {editingTripId && (
+                    <button type="button" className="text-action-btn" onClick={handleCancelEdit}>
+                      Cancel editing
+                    </button>
+                  )}
                   <p className="form-footnote">
                     <ShieldCheck size={14} /> Research and planning only. Never executes bookings or payments.
                   </p>
@@ -594,7 +680,7 @@ export default function App() {
                       {isRunningAgents ? 'Re-running...' : 'Re-run research'}
                     </button>
                   )}
-                  <button className="text-action-btn" onClick={() => setView('planner')}>Edit brief</button>
+                  <button className="text-action-btn" onClick={handleEditBrief}>Edit brief</button>
                 </div>
               </div>
 
@@ -882,10 +968,8 @@ export default function App() {
                             </div>
                             <button 
                               className={`select-btn ${isSelected ? 'is-selected' : ''}`}
-                              onClick={() => {
-                                const newPlan = { ...activePlan, selected_flights: [flight] }
-                                setActivePlan(newPlan)
-                              }}
+                              onClick={() => handleSelect({ flight_id: flight.id })}
+                              disabled={isSelected || isUpdatingSelection}
                             >
                               {isSelected ? <Check size={14} /> : null}
                               {isSelected ? 'Selected' : 'Select flight'}
@@ -944,10 +1028,8 @@ export default function App() {
                             </div>
                             <button 
                               className={`select-btn ${isSelected ? 'is-selected' : ''}`}
-                              onClick={() => {
-                                const newPlan = { ...activePlan, selected_hotel: hotel }
-                                setActivePlan(newPlan)
-                              }}
+                              onClick={() => handleSelect({ hotel_id: hotel.id })}
+                              disabled={isSelected || isUpdatingSelection}
                             >
                               {isSelected ? <Check size={14} /> : null}
                               {isSelected ? 'Selected' : 'Select hotel'}
@@ -1171,9 +1253,30 @@ export default function App() {
                         <span className="saved-budget">
                           {t.currency} {Number(t.budget).toLocaleString()}
                         </span>
-                        <button className="secondary-button-sm" onClick={() => handleLoadTrip(t.id)}>
-                          Open Workspace <ChevronRight size={14} />
-                        </button>
+                        <div className="saved-card-actions">
+                          {pendingDeleteId === t.id ? (
+                            <>
+                              <button className="danger-button-sm" onClick={() => handleDeleteTrip(t.id)}>
+                                Confirm delete
+                              </button>
+                              <button className="text-action-btn" onClick={() => setPendingDeleteId(null)}>
+                                Keep
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              className="icon-button-sm"
+                              onClick={() => setPendingDeleteId(t.id)}
+                              aria-label={`Delete trip to ${t.destination}`}
+                              title="Delete trip"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          )}
+                          <button className="secondary-button-sm" onClick={() => handleLoadTrip(t.id)}>
+                            Open Workspace <ChevronRight size={14} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
