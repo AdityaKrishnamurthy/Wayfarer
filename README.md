@@ -77,7 +77,7 @@ Trip brief ── user confirms ──┐
 
 - Windows with PowerShell (the one-command launcher is a PowerShell script)
 - Python 3.11+
-- Node.js 20+ and npm
+- Node.js 24 and npm
 
 ### Run everything with one command
 
@@ -193,12 +193,11 @@ Wayfarer/
 │   └── tests/
 ├── frontend/src/            # React app (App.tsx, api.ts, types.ts, styles.css)
 ├── docs/                    # architecture, agent contracts, provider decisions
-├── plans/                   # numbered implementation plans and status
 ├── run.ps1                  # one-command launcher
 └── package.json             # `npm run dev` from the root
 ```
 
-Further reading: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_CONTRACTS.md`](docs/AGENT_CONTRACTS.md), [`docs/PROVIDER_STRATEGY.md`](docs/PROVIDER_STRATEGY.md), [`plans/PLANS.md`](plans/PLANS.md).
+Further reading: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_CONTRACTS.md`](docs/AGENT_CONTRACTS.md), [`docs/PROVIDER_STRATEGY.md`](docs/PROVIDER_STRATEGY.md).
 
 ## Known limitations
 

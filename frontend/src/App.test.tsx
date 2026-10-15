@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import App from './App'
+import { createTrip, listTrips } from './api'
+import type { BudgetSummary, TripPlan } from './types'
+
+vi.mock('./api', () => ({ createTrip: vi.fn(), listTrips: vi.fn() }))
+
+const budget: BudgetSummary = {
+  total_budget: 4500, currency: 'USD', flight_cost: 1200, hotel_cost: 1800,
+  activities_cost: 0, contingency_allowance: 300, total_estimated_cost: 3300,
+  remaining_balance: 1200, is_within_budget: true,
+  items: [
+    { category: 'Flights', description: 'Return flights', amount: 1200, currency: 'USD', is_estimated: false },
+    { category: 'Stay', description: 'Accommodation', amount: 1800, currency: 'USD', is_estimated: true },
+  ],
+  trade_off_suggestions: ['Compare flexible fares.'],
+}
+
+function plan(summary?: BudgetSummary): TripPlan {
+  return {
+    trip_id: 'test-trip',
+    brief: {
+      id: 'test-brief', origin: 'London, UK', destination: 'Kyoto, Japan',
+      start_date: '2099-04-10', end_date: '2099-04-18', travellers_count: 2, currency: 'USD',
+      budget: 4500, interests: [], pace: 'balanced', hard_constraints: [],
+      soft_preferences: [], confirmed_by_user: false,
+    },
+    selected_flights: [], flight_options: [], hotel_options: [], selected_activities: [],
+    activity_options: [], budget: summary, agent_envelopes: {}, validation_warnings: [],
+    created_at: '2099-01-01T00:00:00Z', updated_at: '2099-01-01T00:00:00Z',
+  }
+}
+
+function change(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(new RegExp(label, 'i')), { target: { value } })
+}
+
+function submit() {
+  fireEvent.click(screen.getByRole('button', { name: /create trip brief/i }))
+}
+
+async function openBudget(summary?: BudgetSummary) {
+  vi.mocked(createTrip).mockResolvedValue(plan(summary))
+  submit()
+  fireEvent.click(await screen.findByRole('button', { name: 'Budget Engine' }))
+}
+
+beforeEach(() => {
+  vi.mocked(createTrip).mockReset()
+  vi.mocked(listTrips).mockResolvedValue([])
+  localStorage.setItem('wayfarer-theme', 'light')
+  render(<App />)
+  change('departure date', '2099-04-10')
+  change('return date', '2099-04-18')
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
+
+it('blocks submission without a destination', () => {
+  change('^destination$', '')
+  submit()
+  expect(createTrip).not.toHaveBeenCalled()
+})
+
+it('blocks submission when the return date precedes departure', () => {
+  change('return date', '2099-04-09')
+  submit()
+  expect(createTrip).not.toHaveBeenCalled()
+})
+
+it('blocks submission below the minimum budget', () => {
+  change('target total budget', '50')
+  submit()
+  expect(createTrip).not.toHaveBeenCalled()
+})
+
+it('submits a valid brief and opens the workspace for confirmation', async () => {
+  vi.mocked(createTrip).mockResolvedValue(plan())
+  submit()
+  expect(createTrip).toHaveBeenCalledWith(expect.objectContaining({ destination: 'Kyoto, Japan', budget: 4500 }))
+  expect(await screen.findByRole('button', { name: /confirm brief & launch agents/i })).toBeTruthy()
+})
+
+it('shows an empty budget state before calculation', async () => {
+  await openBudget()
+  expect(screen.getByText(/budget details will appear here/i)).toBeTruthy()
+})
+
+it('renders itemized amounts, estimate labels, and a surplus', async () => {
+  await openBudget(budget)
+  const table = within(screen.getByRole('table'))
+  expect(table.getByText('Estimated')).toBeTruthy()
+  expect(table.getByText('Confirmed')).toBeTruthy()
+  expect(table.getByText('$3300.00')).toBeTruthy()
+  expect(table.getByText('+$1200.00')).toBeTruthy()
+  expect(screen.getByText('Compare flexible fares.')).toBeTruthy()
+})
+
+it('shows the deficit with a negative balance', async () => {
+  await openBudget({ ...budget, total_estimated_cost: 4600, remaining_balance: -100, is_within_budget: false })
+  expect(within(screen.getByRole('table')).getByText('$-100.00')).toBeTruthy()
+})

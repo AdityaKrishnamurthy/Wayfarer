@@ -495,7 +495,10 @@ export default function App() {
               </div>
 
               {/* Structured Fields & Form */}
-              <div className="panel structured-form-panel">
+              <form className="panel structured-form-panel" onSubmit={(event) => {
+                event.preventDefault()
+                void handleCreateTripBrief()
+              }}>
                 <div className="panel-heading">
                   <div>
                     <span className="section-kicker">02 / STRUCTURED TRIP BRIEF</span>
@@ -623,7 +626,7 @@ export default function App() {
                 <div className="form-submit-row">
                   <button 
                     className="primary-button" 
-                    onClick={handleCreateTripBrief}
+                    type="submit"
                     disabled={isCreatingTrip}
                   >
                     {isCreatingTrip
@@ -640,7 +643,7 @@ export default function App() {
                     <ShieldCheck size={14} /> Research and planning only. Never executes bookings or payments.
                   </p>
                 </div>
-              </div>
+              </form>
             </div>
           )}
 
