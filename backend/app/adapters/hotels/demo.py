@@ -29,21 +29,18 @@ class DemoHotelAdapter(HotelProvider):
         source_1 = ProviderSource(
             provider="Demo Accommodations Network",
             external_id="DEMO-HTL-101",
-            url=f"https://demo.wayfarer.dev/hotels/{destination.lower().replace(' ', '-')}/traditional-ryokan",
             retrieved_at=datetime.utcnow(),
             freshness=Freshness.DEMO,
         )
         source_2 = ProviderSource(
             provider="Demo Accommodations Network",
             external_id="DEMO-HTL-102",
-            url=f"https://demo.wayfarer.dev/hotels/{destination.lower().replace(' ', '-')}/botanical-boutique",
             retrieved_at=datetime.utcnow(),
             freshness=Freshness.DEMO,
         )
         source_3 = ProviderSource(
             provider="Demo Accommodations Network",
             external_id="DEMO-HTL-103",
-            url=f"https://demo.wayfarer.dev/hotels/{destination.lower().replace(' ', '-')}/heritage-central",
             retrieved_at=datetime.utcnow(),
             freshness=Freshness.DEMO,
         )

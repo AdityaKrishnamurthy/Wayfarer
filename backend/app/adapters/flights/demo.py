@@ -41,21 +41,18 @@ class DemoFlightAdapter(FlightProvider):
         source_1 = ProviderSource(
             provider="Demo Flight Feed",
             external_id="DEMO-FL-001",
-            url="https://demo.wayfarer.dev/flights/JL042",
             retrieved_at=datetime.utcnow(),
             freshness=Freshness.DEMO,
         )
         source_2 = ProviderSource(
             provider="Demo Flight Feed",
             external_id="DEMO-FL-002",
-            url="https://demo.wayfarer.dev/flights/QR128",
             retrieved_at=datetime.utcnow(),
             freshness=Freshness.DEMO,
         )
         source_3 = ProviderSource(
             provider="Demo Flight Feed",
             external_id="DEMO-FL-003",
-            url="https://demo.wayfarer.dev/flights/NH218",
             retrieved_at=datetime.utcnow(),
             freshness=Freshness.DEMO,
         )

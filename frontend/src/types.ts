@@ -78,6 +78,7 @@ export interface ActivityOption {
   category: string
   estimated_duration_minutes: number
   cost: number
+  cost_known?: boolean
   currency: Currency
   booking_required: boolean
   source: ProviderSource

@@ -27,7 +27,6 @@ class DemoActivitiesAdapter(ActivitiesProvider):
         source = ProviderSource(
             provider="Demo Destination Discovery",
             external_id="DEMO-ACT-FEED",
-            url=f"https://demo.wayfarer.dev/places/{dest_clean.lower()}",
             retrieved_at=datetime.utcnow(),
             freshness=Freshness.DEMO,
         )

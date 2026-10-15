@@ -10,6 +10,8 @@ import {
   ParsedPreferenceResult,
   Currency,
   TravelPace,
+  ProviderSource,
+  AgentResultEnvelope,
 } from './types'
 import {
   parsePreference,
@@ -29,6 +31,32 @@ const DEFAULT_INTEREST_SUGGESTIONS = [
   'Zen Gardens', 'Nature & Hiking', 'Art & Museums',
   'Tea Ceremonies', 'Local Markets', 'Photography'
 ]
+
+function SourceLink({ source, detail }: { source: ProviderSource; detail?: string }) {
+  let host = ''
+  if (source.url) {
+    try { host = new URL(source.url).hostname.replace(/^www\./, '') } catch { host = '' }
+  }
+  return (
+    <>
+      {source.provider}
+      {detail ? ` · ${detail}` : ''}
+      {host ? (
+        <>
+          {' · '}
+          <a className="source-link" href={source.url} target="_blank" rel="noopener noreferrer" title={`Open ${source.url}`}>
+            {host} <ExternalLink size={11} aria-hidden="true" />
+          </a>
+        </>
+      ) : source.freshness === 'demo' ? ' · sample data, no listing' : ''}
+    </>
+  )
+}
+
+function agentFreshnessLabel(envelope: AgentResultEnvelope): string {
+  const freshness = envelope.sources[0]?.freshness
+  return `${(freshness ?? envelope.status).toUpperCase()} (${envelope.duration_ms}ms)`
+}
 
 function getInitialTheme(): Theme {
   const saved = localStorage.getItem('wayfarer-theme')
@@ -614,7 +642,7 @@ export default function App() {
                       <strong>Flight Researcher</strong>
                       <small>
                         {activePlan.agent_envelopes['flights'] 
-                          ? `${activePlan.agent_envelopes['flights'].sources[0]?.freshness.toUpperCase() || 'LIVE'} (${activePlan.agent_envelopes['flights'].duration_ms}ms)`
+                          ? agentFreshnessLabel(activePlan.agent_envelopes['flights'])
                           : 'Awaiting launch'}
                       </small>
                     </div>
@@ -629,7 +657,7 @@ export default function App() {
                       <strong>Stay Researcher</strong>
                       <small>
                         {activePlan.agent_envelopes['hotels'] 
-                          ? `${activePlan.agent_envelopes['hotels'].sources[0]?.freshness.toUpperCase() || 'LIVE'} (${activePlan.agent_envelopes['hotels'].duration_ms}ms)`
+                          ? agentFreshnessLabel(activePlan.agent_envelopes['hotels'])
                           : 'Awaiting launch'}
                       </small>
                     </div>
@@ -644,7 +672,7 @@ export default function App() {
                       <strong>Local Explorer</strong>
                       <small>
                         {activePlan.agent_envelopes['activities'] 
-                          ? `${activePlan.agent_envelopes['activities'].sources[0]?.freshness.toUpperCase() || 'LIVE'} (${activePlan.agent_envelopes['activities'].duration_ms}ms)`
+                          ? agentFreshnessLabel(activePlan.agent_envelopes['activities'])
                           : 'Awaiting launch'}
                       </small>
                     </div>
@@ -664,6 +692,17 @@ export default function App() {
                     </span>
                   </div>
                 </div>
+
+                {/* Provider notes: test modes, excluded currencies, missing data */}
+                {Object.values(activePlan.agent_envelopes).some((env) => env.warnings.length > 0) && (
+                  <div className="validation-bar">
+                    <AlertTriangle size={15} />
+                    <span>
+                      <strong>Provider Notes:</strong>{' '}
+                      {Array.from(new Set(Object.values(activePlan.agent_envelopes).flatMap((env) => env.warnings))).join(' · ')}
+                    </span>
+                  </div>
+                )}
 
                 {/* Validation Warnings if any */}
                 {activePlan.validation_warnings.length > 0 && (
@@ -710,7 +749,7 @@ export default function App() {
                           </div>
                           <div className="card-foot">
                             <small className="provenance-link">
-                              <ExternalLink size={12} /> {activePlan.selected_flights[0].source.provider} · {new Date(activePlan.selected_flights[0].source.retrieved_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              <SourceLink source={activePlan.selected_flights[0].source} detail={new Date(activePlan.selected_flights[0].source.retrieved_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} />
                             </small>
                           </div>
                         </div>
@@ -734,12 +773,12 @@ export default function App() {
                           <h4>{activePlan.selected_hotel.name}</h4>
                           <p className="route-detail">{activePlan.selected_hotel.location}</p>
                           <div className="meta-pair">
-                            <span>Rating: ★ {activePlan.selected_hotel.rating || '4.5'} · {activePlan.selected_hotel.nights} nights</span>
+                            <span>{activePlan.selected_hotel.rating ? `★ ${activePlan.selected_hotel.rating}` : 'Unrated'} · {activePlan.selected_hotel.nights} nights</span>
                             <span className="price-tag">{getCurrencySymbol(activePlan.brief.currency)}{activePlan.selected_hotel.total_price.toFixed(2)}</span>
                           </div>
                           <div className="card-foot">
                             <small className="provenance-link">
-                              <ExternalLink size={12} /> {activePlan.selected_hotel.source.provider} · {activePlan.selected_hotel.cancellation_policy}
+                              <SourceLink source={activePlan.selected_hotel.source} detail={activePlan.selected_hotel.cancellation_policy} />
                             </small>
                           </div>
                         </div>
@@ -853,7 +892,7 @@ export default function App() {
                             </button>
                           </div>
                           <div className="provenance-foot">
-                            <small>Source: {flight.source.provider} ({flight.source.external_id || 'API'})</small>
+                            <small>Source: <SourceLink source={flight.source} /></small>
                           </div>
                         </div>
                       )
@@ -885,7 +924,7 @@ export default function App() {
                           </div>
 
                           <div className="hotel-meta">
-                            <span className="rating">★ {hotel.rating || '4.5'}</span>
+                            <span className="rating">{hotel.rating ? `★ ${hotel.rating}` : 'Unrated'}</span>
                             <span>{hotel.nights} Nights</span>
                             <span>{getCurrencySymbol(hotel.currency)}{hotel.price_per_night.toFixed(2)} / night</span>
                           </div>
@@ -915,7 +954,7 @@ export default function App() {
                             </button>
                           </div>
                           <div className="provenance-foot">
-                            <small>Provider: {hotel.source.provider} · {new Date(hotel.source.retrieved_at).toLocaleTimeString()}</small>
+                            <small>Provider: <SourceLink source={hotel.source} detail={new Date(hotel.source.retrieved_at).toLocaleTimeString()} /></small>
                           </div>
                         </div>
                       )
@@ -946,13 +985,16 @@ export default function App() {
                           <span><Clock size={13} /> ~{act.estimated_duration_minutes} mins</span>
                           <span><MapPin size={13} /> {act.location}</span>
                           <strong className="act-cost">
-                            {act.cost > 0 ? `${getCurrencySymbol(act.currency)}${act.cost.toFixed(2)}` : 'Free Admission'}
+                            {act.cost_known === false ? 'Price not listed' : act.cost > 0 ? `${getCurrencySymbol(act.currency)}${act.cost.toFixed(2)}` : 'Free Admission'}
                           </strong>
                         </div>
                         <div className="act-tags">
                           {act.tags.map((t, idx) => (
                             <span key={idx}>#{t}</span>
                           ))}
+                        </div>
+                        <div className="provenance-foot">
+                          <small>Source: <SourceLink source={act.source} /></small>
                         </div>
                       </div>
                     ))}
