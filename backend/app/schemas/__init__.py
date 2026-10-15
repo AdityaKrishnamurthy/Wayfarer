@@ -6,7 +6,7 @@ from .activities import ActivityOption
 from .itinerary import ItineraryDay, ItinerarySlot, ItineraryPlan
 from .budget import BudgetItem, BudgetSummary
 from .envelope import AgentStatus, AgentResultEnvelope
-from .trip import TripPlan, TripListItem
+from .trip import TripPlan, TripListItem, TripSelectionUpdate
 
 from .preferences import ParsedPreferenceResult, ParsePreferenceRequest
 
@@ -35,4 +35,5 @@ __all__ = [
     "AgentResultEnvelope",
     "TripPlan",
     "TripListItem",
+    "TripSelectionUpdate",
 ]

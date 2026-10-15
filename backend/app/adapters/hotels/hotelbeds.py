@@ -167,7 +167,7 @@ class HotelbedsHotelAdapter(HotelProvider):
         base_url = BASE_URLS["live" if self.is_live else "test"]
 
         try:
-            async with httpx.AsyncClient(timeout=30.0, transport=self._transport) as client:
+            async with httpx.AsyncClient(timeout=20.0, transport=self._transport) as client:
                 res = await request_with_retry(client, "POST", f"{base_url}/hotel-api/1.0/hotels", json=body, headers=headers)
         except httpx.HTTPError as exc:
             return self._failure(start_time, f"Hotelbeds request failed: {type(exc).__name__}", "Hotelbeds request failed or timed out.")

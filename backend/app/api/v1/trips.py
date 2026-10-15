@@ -7,6 +7,7 @@ from ...schemas import (
     TripBrief,
     TripPlan,
     TripListItem,
+    TripSelectionUpdate,
     ParsedPreferenceResult,
     ParsePreferenceRequest,
     APIError,
@@ -101,12 +102,43 @@ async def update_trip(
 
     update_data = payload.model_dump(exclude_unset=True)
     current_brief_data = trip.brief.model_dump()
+    changed = any(current_brief_data.get(key) != value for key, value in update_data.items())
     current_brief_data.update(update_data)
 
     # Revalidate full brief
     updated_brief = TripBrief.model_validate(current_brief_data)
+    if changed:
+        # Results researched for the old brief no longer apply; require re-confirmation
+        updated_brief.confirmed_by_user = False
+        trip.clear_research()
     trip.brief = updated_brief
     return repo.save_trip(trip)
+
+
+@router.put(
+    "/{trip_id}/selection",
+    response_model=TripPlan,
+    summary="Choose a flight and/or hotel from the researched options and recompute the plan"
+)
+async def update_selection(trip_id: str, payload: TripSelectionUpdate):
+    from ...orchestration import get_orchestrator
+    if payload.flight_id is None and payload.hotel_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": ErrorCode.VALIDATION_ERROR.value, "message": "Provide flight_id and/or hotel_id"}
+        )
+    try:
+        return await get_orchestrator().reselect(trip_id, payload.flight_id, payload.hotel_id)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"code": ErrorCode.NOT_FOUND.value, "message": str(e)}
+        )
+    except LookupError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": ErrorCode.VALIDATION_ERROR.value, "message": str(e)}
+        )
 
 
 @router.post(

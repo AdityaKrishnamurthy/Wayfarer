@@ -19,6 +19,11 @@ from .validation import ValidationService
 
 logger = logging.getLogger("wayfarer.orchestrator")
 
+# Live provider searches (e.g. Duffel supplier timeout 15 s plus one retry) need more headroom
+# than the in-process synthesis agents.
+RESEARCH_TIMEOUT_S = 45.0
+SYNTHESIS_TIMEOUT_S = 12.0
+
 
 class TripOrchestrator:
     def __init__(
@@ -51,11 +56,14 @@ class TripOrchestrator:
             logger.info(f"[{correlation_id}] Brief not confirmed yet by user; skipping external research")
             return plan
 
+        # Discard outputs of any earlier run so a now-failing agent cannot leave stale results behind
+        plan.clear_research()
+
         # Step 1: Run research agents concurrently
         logger.info(f"[{correlation_id}] Launching parallel flight, hotel, and activities research")
-        flight_task = asyncio.create_task(self._safe_agent_call("flight", self.flight_agent.execute(plan.brief)))
-        hotel_task = asyncio.create_task(self._safe_agent_call("hotel", self.hotel_agent.execute(plan.brief)))
-        act_task = asyncio.create_task(self._safe_agent_call("activities", self.activities_agent.execute(plan.brief)))
+        flight_task = asyncio.create_task(self._safe_agent_call("flight", self.flight_agent.execute(plan.brief), RESEARCH_TIMEOUT_S))
+        hotel_task = asyncio.create_task(self._safe_agent_call("hotel", self.hotel_agent.execute(plan.brief), RESEARCH_TIMEOUT_S))
+        act_task = asyncio.create_task(self._safe_agent_call("activities", self.activities_agent.execute(plan.brief), RESEARCH_TIMEOUT_S))
 
         flight_env, hotel_env, act_env = await asyncio.gather(flight_task, hotel_task, act_task)
 
@@ -75,6 +83,31 @@ class TripOrchestrator:
             plan.activity_options = act_env.data
             plan.selected_activities = act_env.data[:4]
 
+        await self._synthesize(plan, correlation_id)
+        logger.info(f"[{correlation_id}] Orchestration completed with {len(plan.validation_warnings)} validation warnings")
+        return self.repo.save_trip(plan)
+
+    async def reselect(self, trip_id: str, flight_id: Optional[str], hotel_id: Optional[str]) -> TripPlan:
+        """Apply a user's flight/hotel choice from stored options and recompute itinerary, budget and validation."""
+        plan = self.repo.get_trip(trip_id)
+        if not plan:
+            raise ValueError(f"Trip {trip_id} not found")
+
+        if flight_id is not None:
+            flight = next((f for f in plan.flight_options if f.id == flight_id), None)
+            if flight is None:
+                raise LookupError(f"Flight {flight_id} is not one of this trip's options")
+            plan.selected_flights = [flight]
+        if hotel_id is not None:
+            hotel = next((h for h in plan.hotel_options if h.id == hotel_id), None)
+            if hotel is None:
+                raise LookupError(f"Hotel {hotel_id} is not one of this trip's options")
+            plan.selected_hotel = hotel
+
+        await self._synthesize(plan, f"corr_{uuid.uuid4().hex[:8]}")
+        return self.repo.save_trip(plan)
+
+    async def _synthesize(self, plan: TripPlan, correlation_id: str) -> None:
         # Step 2: Itinerary synthesis (requires activities and hotel)
         logger.info(f"[{correlation_id}] Constructing day-by-day itinerary plan")
         itin_env = await self._safe_agent_call(
@@ -110,20 +143,16 @@ class TripOrchestrator:
 
         # Step 4: Validation checks
         plan.validation_warnings = self.validator.validate_plan(plan)
-        logger.info(f"[{correlation_id}] Orchestration completed with {len(plan.validation_warnings)} validation warnings")
 
-        # Save and return updated plan
-        return self.repo.save_trip(plan)
-
-    async def _safe_agent_call(self, agent_name: str, coro) -> AgentResultEnvelope:
+    async def _safe_agent_call(self, agent_name: str, coro, timeout: float = SYNTHESIS_TIMEOUT_S) -> AgentResultEnvelope:
         try:
-            return await asyncio.wait_for(coro, timeout=12.0)
+            return await asyncio.wait_for(coro, timeout=timeout)
         except asyncio.TimeoutError:
             logger.warning(f"Agent {agent_name} timed out")
             return AgentResultEnvelope(
                 agent_name=agent_name,
                 status=AgentStatus.FAILED,
-                error=APIError(code=ErrorCode.PROVIDER_ERROR, message=f"Agent {agent_name} timed out after 12s"),
+                error=APIError(code=ErrorCode.PROVIDER_ERROR, message=f"Agent {agent_name} timed out after {timeout:.0f}s"),
                 warnings=[f"{agent_name} took too long to respond."],
             )
         except Exception as e:

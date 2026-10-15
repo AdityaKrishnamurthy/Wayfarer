@@ -44,7 +44,7 @@ class DuffelFlightAdapter(FlightProvider):
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(
             base_url=self.base_url,
-            timeout=30.0,
+            timeout=20.0,
             transport=self._transport,
             headers={
                 "Authorization": f"Bearer {self.access_token}",
@@ -171,7 +171,7 @@ class DuffelFlightAdapter(FlightProvider):
                     client,
                     "POST",
                     "/air/offer_requests",
-                    params={"return_offers": "true", "supplier_timeout": 20000},
+                    params={"return_offers": "true", "supplier_timeout": 15000},
                     json=body,
                 )
         except httpx.HTTPError as exc:

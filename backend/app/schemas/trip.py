@@ -26,6 +26,24 @@ class TripPlan(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
+    def clear_research(self) -> None:
+        """Drop all agent outputs so nothing from an earlier brief or run survives."""
+        self.selected_flights = []
+        self.flight_options = []
+        self.selected_hotel = None
+        self.hotel_options = []
+        self.selected_activities = []
+        self.activity_options = []
+        self.itinerary = None
+        self.budget = None
+        self.agent_envelopes = {}
+        self.validation_warnings = []
+
+
+class TripSelectionUpdate(BaseModel):
+    flight_id: Optional[str] = Field(None, max_length=200, description="ID of a flight from flight_options")
+    hotel_id: Optional[str] = Field(None, max_length=200, description="ID of a hotel from hotel_options")
+
 
 class TripListItem(BaseModel):
     id: str
