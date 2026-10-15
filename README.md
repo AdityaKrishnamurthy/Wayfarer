@@ -40,6 +40,18 @@ A budget-aware, multi-agent travel research and itinerary application built with
 - **Python 3.11+**
 - Git
 
+### One command
+
+From the project root:
+
+```powershell
+npm run dev
+```
+
+This runs `run.ps1`, which installs anything missing on first run, starts the backend (port 8000) and frontend (port 5173), and stops both on Ctrl+C. Open [http://localhost:5173](http://localhost:5173). Restart it after changing `backend/.env`.
+
+The steps below start each part separately.
+
 ### 1. Backend Setup & Run
 
 ```powershell

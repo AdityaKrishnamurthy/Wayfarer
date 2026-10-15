@@ -1,0 +1,9 @@
+{
+  "name": "wayfarer",
+  "private": true,
+  "description": "Runs the Wayfarer backend and frontend together. Use `npm run dev` from this folder.",
+  "scripts": {
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1",
+    "start": "npm run dev"
+  }
+}
