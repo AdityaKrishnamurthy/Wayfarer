@@ -1,7 +1,12 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional, Any
 from pydantic import BaseModel, Field
+
+
+def utc_now() -> datetime:
+    """Timezone-aware UTC timestamp; serialises with +00:00 so browsers do not read it as local time."""
+    return datetime.now(timezone.utc)
 
 
 class Freshness(str, Enum):
@@ -15,7 +20,7 @@ class ProviderSource(BaseModel):
     provider: str = Field(..., description="Provider name (e.g. Amadeus, OpenTripMap, Demo)")
     external_id: Optional[str] = Field(None, description="Identifier at provider")
     url: Optional[str] = Field(None, description="Direct URL to provider source")
-    retrieved_at: datetime = Field(default_factory=datetime.utcnow, description="UTC timestamp of retrieval")
+    retrieved_at: datetime = Field(default_factory=utc_now, description="UTC timestamp of retrieval")
     freshness: Freshness = Field(Freshness.DEMO, description="Freshness status of this result")
 
 

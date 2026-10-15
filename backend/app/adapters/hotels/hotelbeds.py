@@ -20,6 +20,7 @@ from ...schemas import (
 from ...services.geocoding import geocode
 from ..http import request_with_retry, elapsed_ms
 from .base import HotelProvider
+from ...schemas.common import utc_now
 
 AGENT_NAME = "Stay researcher"
 BASE_URLS = {
@@ -113,7 +114,7 @@ class HotelbedsHotelAdapter(HotelProvider):
                     provider="Hotelbeds" if self.is_live else "Hotelbeds (evaluation)",
                     external_id=str(hotel["code"]),
                     url=f"https://www.google.com/maps/search/?api=1&query={quote(f'{name} {area}'.strip())}",
-                    retrieved_at=datetime.utcnow(),
+                    retrieved_at=utc_now(),
                     freshness=Freshness.LIVE if self.is_live else Freshness.ESTIMATED,
                 ),
             )
@@ -129,7 +130,7 @@ class HotelbedsHotelAdapter(HotelProvider):
         guests: int = 1,
         currency: Currency = Currency.USD,
     ) -> AgentResultEnvelope[List[HotelOption]]:
-        start_time = datetime.utcnow()
+        start_time = utc_now()
         if not self.is_configured():
             return AgentResultEnvelope[List[HotelOption]](
                 agent_name=AGENT_NAME,
@@ -206,7 +207,7 @@ class HotelbedsHotelAdapter(HotelProvider):
 
         source = ProviderSource(
             provider="Hotelbeds" if self.is_live else "Hotelbeds (evaluation)",
-            retrieved_at=datetime.utcnow(),
+            retrieved_at=utc_now(),
             freshness=Freshness.LIVE if self.is_live else Freshness.ESTIMATED,
         )
         return AgentResultEnvelope[List[HotelOption]](

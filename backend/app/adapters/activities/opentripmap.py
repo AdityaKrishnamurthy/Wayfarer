@@ -1,6 +1,5 @@
 import os
 import re
-from datetime import datetime
 from typing import List, Optional, Dict, Any
 import httpx
 from ...schemas import (
@@ -16,6 +15,7 @@ from ...schemas import (
 )
 from ..http import request_with_retry, elapsed_ms
 from .base import ActivitiesProvider
+from ...schemas.common import utc_now
 
 AGENT_NAME = "Local explorer"
 SEARCH_RADIUS_M = 10000
@@ -36,7 +36,6 @@ KIND_CATEGORIES = [
     ("architecture", "architecture"), ("natural", "nature"), ("gardens_and_parks", "nature"),
     ("beaches", "nature"), ("cultural", "culture"),
 ]
-
 
 class OpenTripMapAdapter(ActivitiesProvider):
     def __init__(self, transport: Optional[httpx.AsyncBaseTransport] = None):
@@ -101,7 +100,7 @@ class OpenTripMapAdapter(ActivitiesProvider):
                 provider="OpenTripMap",
                 external_id=xid,
                 url=self._source_url(place),
-                retrieved_at=datetime.utcnow(),
+                retrieved_at=utc_now(),
                 freshness=Freshness.LIVE,
             ),
             tags=[k.replace("_", " ") for k in kinds[:5]],
@@ -114,7 +113,7 @@ class OpenTripMapAdapter(ActivitiesProvider):
         pace: TravelPace = TravelPace.BALANCED,
         currency: Currency = Currency.USD,
     ) -> AgentResultEnvelope[List[ActivityOption]]:
-        start_time = datetime.utcnow()
+        start_time = utc_now()
         if not self.is_configured():
             return AgentResultEnvelope[List[ActivityOption]](
                 agent_name=AGENT_NAME,
@@ -166,7 +165,7 @@ class OpenTripMapAdapter(ActivitiesProvider):
                 normalized.append(option)
         normalized = normalized[: MAX_PLACES.get(pace, 25)]
 
-        source = ProviderSource(provider="OpenTripMap", retrieved_at=datetime.utcnow(), freshness=Freshness.LIVE)
+        source = ProviderSource(provider="OpenTripMap", retrieved_at=utc_now(), freshness=Freshness.LIVE)
         return AgentResultEnvelope[List[ActivityOption]](
             agent_name=AGENT_NAME,
             status=AgentStatus.SUCCESS if normalized else AgentStatus.PARTIAL,

@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date
 from typing import List
 import uuid
 from ...schemas import (
@@ -11,6 +11,7 @@ from ...schemas import (
 )
 from ..demo_pricing import demo_amount, DEMO_PRICE_WARNING
 from .base import HotelProvider
+from ...schemas.common import utc_now
 
 # Generic, destination-neutral sample stays (name pattern, area, rating, base nightly rate, amenities, cancellation)
 DEMO_STAYS = [
@@ -42,7 +43,7 @@ class DemoHotelAdapter(HotelProvider):
             source = ProviderSource(
                 provider="Demo Accommodations Network",
                 external_id=f"DEMO-HTL-{index}",
-                retrieved_at=datetime.utcnow(),
+                retrieved_at=utc_now(),
                 freshness=Freshness.DEMO,
             )
             sources.append(source)

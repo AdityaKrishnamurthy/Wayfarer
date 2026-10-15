@@ -12,6 +12,7 @@ from ...schemas import (
 )
 from ..demo_pricing import demo_amount, DEMO_PRICE_WARNING
 from .base import FlightProvider
+from ...schemas.common import utc_now
 
 # Fictional carriers only: demo data must never imply a real airline sells these fares.
 # (label, flight number, departure time, duration minutes, stops, base fare per traveller)
@@ -50,7 +51,7 @@ class DemoFlightAdapter(FlightProvider):
             source = ProviderSource(
                 provider="Demo Flight Feed",
                 external_id=f"DEMO-FL-00{index}",
-                retrieved_at=datetime.utcnow(),
+                retrieved_at=utc_now(),
                 freshness=Freshness.DEMO,
             )
             sources.append(source)

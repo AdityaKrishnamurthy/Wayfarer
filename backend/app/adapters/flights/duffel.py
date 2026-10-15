@@ -17,6 +17,7 @@ from ...schemas import (
 )
 from ..http import request_with_retry, elapsed_ms
 from .base import FlightProvider
+from ...schemas.common import utc_now
 
 AGENT_NAME = "Flight researcher"
 MAX_OPTIONS = 10
@@ -117,7 +118,7 @@ class DuffelFlightAdapter(FlightProvider):
                     provider="Duffel" if live_mode else "Duffel (test mode)",
                     external_id=offer["id"],
                     url=verify_url if live_mode else None,
-                    retrieved_at=datetime.utcnow(),
+                    retrieved_at=utc_now(),
                     freshness=Freshness.LIVE if live_mode else Freshness.DEMO,
                 ),
             )
@@ -134,7 +135,7 @@ class DuffelFlightAdapter(FlightProvider):
         travellers: int = 1,
         currency: Currency = Currency.USD,
     ) -> AgentResultEnvelope[List[FlightOption]]:
-        start_time = datetime.utcnow()
+        start_time = utc_now()
         if not self.is_configured():
             return AgentResultEnvelope[List[FlightOption]](
                 agent_name=AGENT_NAME,
@@ -221,7 +222,7 @@ class DuffelFlightAdapter(FlightProvider):
         source = ProviderSource(
             provider="Duffel" if live_mode else "Duffel (test mode)",
             external_id=payload.get("id"),
-            retrieved_at=datetime.utcnow(),
+            retrieved_at=utc_now(),
             freshness=Freshness.LIVE if live_mode else Freshness.DEMO,
         )
         return AgentResultEnvelope[List[FlightOption]](

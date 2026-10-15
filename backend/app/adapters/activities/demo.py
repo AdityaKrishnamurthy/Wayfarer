@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import List
 import uuid
 from ...schemas import (
@@ -12,6 +11,7 @@ from ...schemas import (
 )
 from ..demo_pricing import demo_amount, DEMO_PRICE_WARNING
 from .base import ActivitiesProvider
+from ...schemas.common import utc_now
 
 # Destination-neutral sample experiences (title, description, location, category, minutes, base cost, booking, tags)
 DEMO_ACTIVITIES = [
@@ -45,7 +45,7 @@ class DemoActivitiesAdapter(ActivitiesProvider):
         source = ProviderSource(
             provider="Demo Destination Discovery",
             external_id="DEMO-ACT-FEED",
-            retrieved_at=datetime.utcnow(),
+            retrieved_at=utc_now(),
             freshness=Freshness.DEMO,
         )
 

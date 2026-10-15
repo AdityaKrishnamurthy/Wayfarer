@@ -8,6 +8,7 @@ from .activities import ActivityOption
 from .itinerary import ItineraryPlan
 from .budget import BudgetSummary
 from .envelope import AgentResultEnvelope, AgentStatus
+from .common import utc_now
 
 
 class TripPlan(BaseModel):
@@ -23,8 +24,8 @@ class TripPlan(BaseModel):
     budget: Optional[BudgetSummary] = None
     agent_envelopes: Dict[str, AgentResultEnvelope] = Field(default_factory=dict)
     validation_warnings: List[str] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
 
     def clear_research(self) -> None:
         """Drop all agent outputs so nothing from an earlier brief or run survives."""

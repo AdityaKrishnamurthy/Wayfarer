@@ -4,6 +4,7 @@ import os
 from datetime import datetime
 from typing import Optional, List
 from ..schemas import TripPlan, TripBrief, TripListItem
+from ..schemas.common import utc_now
 
 
 class TripRepository:
@@ -43,7 +44,7 @@ class TripRepository:
             conn.commit()
 
     def save_trip(self, plan: TripPlan) -> TripPlan:
-        plan.updated_at = datetime.utcnow()
+        plan.updated_at = utc_now()
         with self._get_connection() as conn:
             conn.execute("""
                 INSERT INTO trips (

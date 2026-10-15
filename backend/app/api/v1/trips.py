@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 from typing import List
 from fastapi import APIRouter, HTTPException, Depends, status
 from ...schemas import (
@@ -17,6 +18,15 @@ from ...db import TripRepository, get_trip_repository
 from ...services.preference_parser import PreferenceParserService, get_preference_parser_service
 
 router = APIRouter(prefix="/trips", tags=["trips"])
+
+
+def _reject_past_start(start_date):
+    # Stored trips may already be in the past; only new or edited dates are checked
+    if start_date is not None and start_date < date.today():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": ErrorCode.VALIDATION_ERROR.value, "message": "start_date cannot be in the past"}
+        )
 
 
 @router.post(
@@ -41,6 +51,7 @@ async def create_trip(
     payload: TripBriefCreate,
     repo: TripRepository = Depends(get_trip_repository)
 ):
+    _reject_past_start(payload.start_date)
     trip_id = f"trip_{uuid.uuid4().hex[:12]}"
     brief = TripBrief(
         id=trip_id,
@@ -101,6 +112,7 @@ async def update_trip(
         )
 
     update_data = payload.model_dump(exclude_unset=True)
+    _reject_past_start(update_data.get("start_date"))
     current_brief_data = trip.brief.model_dump()
     changed = any(current_brief_data.get(key) != value for key, value in update_data.items())
     current_brief_data.update(update_data)

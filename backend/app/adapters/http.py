@@ -1,7 +1,7 @@
 import asyncio
-from datetime import datetime
 from typing import Optional
 import httpx
+from ..schemas.common import utc_now
 
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 
@@ -30,4 +30,4 @@ async def request_with_retry(
 
 
 def elapsed_ms(start) -> int:
-    return int((datetime.utcnow() - start).total_seconds() * 1000)
+    return int((utc_now() - start).total_seconds() * 1000)
