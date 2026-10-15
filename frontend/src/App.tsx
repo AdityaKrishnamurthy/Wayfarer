@@ -71,8 +71,9 @@ function getInitialTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-function todayIso(): string {
+function todayIso(offsetDays = 0): string {
   const now = new Date()
+  now.setDate(now.getDate() + offsetDays)
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
 
@@ -108,6 +109,13 @@ export default function App() {
   const [editingTripId, setEditingTripId] = useState<string | null>(null)
   const [isUpdatingSelection, setIsUpdatingSelection] = useState(false)
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
+
+  const hasDemoData = activePlan && [
+    ...activePlan.flight_options.map(({ source }) => source),
+    ...activePlan.hotel_options.map(({ source }) => source),
+    ...activePlan.activity_options.map(({ source }) => source),
+    ...Object.values(activePlan.agent_envelopes).flatMap(({ sources }) => sources),
+  ].some(({ freshness }) => freshness === 'demo')
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -176,6 +184,24 @@ export default function App() {
       setInterests([...interests, customInterest.trim()])
       setCustomInterest('')
     }
+  }
+
+  function loadSampleTrip() {
+    const start = todayIso(30)
+    const end = todayIso(34)
+    setPromptInput(`Five days in Rome from Paris, ${start} to ${end}, for two travellers with a budget of EUR 2500. We enjoy museums and local food.`)
+    setParseResult(null)
+    setEditingTripId(null)
+    setOrigin('Paris, France')
+    setDestination('Rome, Italy')
+    setStartDate(start)
+    setEndDate(end)
+    setTravellers(2)
+    setCurrency('EUR')
+    setBudget(2500)
+    setPace('balanced')
+    setInterests(['Art & Museums', 'Culinary & Food'])
+    setStatusMessage('Sample trip loaded. Review the details before creating the brief.')
   }
 
   // Create brief and initialize trip
@@ -452,9 +478,10 @@ export default function App() {
                   <div className="prompt-actions">
                     <button 
                       className="secondary-button" 
-                      onClick={() => setPromptInput('A 7-day culinary and cultural adventure to Tokyo from London departing 2027-05-15 to 2027-05-22 with budget of $3,800 for 2 adults.')}
+                      onClick={loadSampleTrip}
+                      disabled={isParsing}
                     >
-                      Use sample prompt
+                      Try: 5 days in Rome from Paris
                     </button>
                     <button 
                       className="primary-button-inline" 
@@ -691,6 +718,13 @@ export default function App() {
                   <button className="text-action-btn" onClick={handleEditBrief}>Edit brief</button>
                 </div>
               </div>
+
+              {hasDemoData && (
+                <section className="gate-notice-panel" aria-label="Demo data">
+                  <AlertTriangle size={24} aria-hidden="true" />
+                  <strong>Demo data &mdash; prices are placeholders</strong>
+                </section>
+              )}
 
               {/* Gating Notice if unconfirmed */}
               {!activePlan.brief.confirmed_by_user && (

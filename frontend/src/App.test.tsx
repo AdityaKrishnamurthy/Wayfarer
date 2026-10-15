@@ -118,3 +118,27 @@ it('requests a cache bypass when refreshing live prices', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Refresh live prices' }))
   await waitFor(() => expect(runOrchestration).toHaveBeenCalledWith(saved.trip_id, true))
 })
+
+it('loads an editable Rome sample without calling the API', () => {
+  fireEvent.click(screen.getByRole('button', { name: /5 days in Rome from Paris/i }))
+  expect((screen.getByLabelText(/^destination$/i) as HTMLInputElement).value).toBe('Rome, Italy')
+  expect((screen.getByLabelText(/departure origin/i) as HTMLInputElement).value).toBe('Paris, France')
+  expect((screen.getByLabelText(/budget currency/i) as HTMLSelectElement).value).toBe('EUR')
+  const start = (screen.getByLabelText(/departure date/i) as HTMLInputElement).valueAsNumber
+  const end = (screen.getByLabelText(/return date/i) as HTMLInputElement).valueAsNumber
+  expect((end - start) / 86_400_000).toBe(4)
+  expect(createTrip).not.toHaveBeenCalled()
+})
+
+it.each(['demo', 'live'] as const)('labels placeholder prices only for %s data', async (freshness) => {
+  const saved = plan(budget)
+  saved.agent_envelopes.flights = {
+    agent_name: 'Flight researcher', status: 'success', warnings: [], duration_ms: 1,
+    sources: [{ provider: 'Fixture', retrieved_at: '2099-01-01T00:00:00Z', freshness }],
+  }
+  vi.mocked(createTrip).mockResolvedValue(saved)
+  submit()
+  await screen.findByRole('button', { name: /confirm brief & launch agents/i })
+  const banner = screen.queryByText(/demo data .* prices are placeholders/i)
+  expect(Boolean(banner)).toBe(freshness === 'demo')
+})
