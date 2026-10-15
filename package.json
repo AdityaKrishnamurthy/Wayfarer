@@ -3,7 +3,7 @@
   "private": true,
   "description": "Runs the Wayfarer backend and frontend together. Use `npm run dev` from this folder.",
   "scripts": {
-    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1",
+    "dev": "node dev.mjs",
     "start": "npm run dev"
   }
 }

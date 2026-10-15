@@ -87,16 +87,9 @@ From the project root:
 npm run dev
 ```
 
-This runs `run.ps1`, which:
+The launcher creates the backend virtual environment and installs missing dependencies. It starts FastAPI on <http://localhost:8000> and Vite on <http://localhost:5173> on Windows, macOS, and Linux.
 
-1. Creates the Python virtual environment and installs backend packages if missing.
-2. Installs frontend packages if missing.
-3. Stops any earlier Wayfarer server still holding port 8000 or 5173.
-4. Starts the backend on <http://localhost:8000> and the frontend on <http://localhost:5173>.
-
-Open **<http://localhost:5173>**. Press **Ctrl+C** to stop both servers. Restart after editing `backend/.env` or backend code.
-
-> Run it from the project root. `npm run dev` inside `frontend/` starts only the frontend.
+Open **<http://localhost:5173>**. Press **Ctrl+C** to stop both servers. Restart after editing the backend environment or code. If either port is occupied, free the port before starting. Windows users can also run `./run.ps1`. From `frontend/`, `npm run dev` starts Vite alone.
 
 ### Run each part separately
 
