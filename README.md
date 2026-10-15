@@ -95,6 +95,16 @@ Trip brief ── user confirms ──┐
 
 ### Run everything with one command
 
+With Docker Desktop running, start the demo stack from the repository root:
+
+```sh
+docker compose up -d --build
+```
+
+Open <http://localhost:5173>. Nginx serves the built frontend and forwards API requests to FastAPI. The `wayfarer-data` named volume keeps trip history and cached data through a container restart. Stop both services with `docker compose down`.
+
+### Run without Docker
+
 From the project root:
 
 ```powershell
@@ -104,6 +114,10 @@ npm run dev
 The launcher creates the backend virtual environment and installs missing dependencies. It starts FastAPI on <http://localhost:8000> and Vite on <http://localhost:5173> on Windows, macOS, and Linux.
 
 Open **<http://localhost:5173>**. Press **Ctrl+C** to stop both servers. Restart after editing the backend environment or code. If either port is occupied, free the port before starting. Windows users can also run `./run.ps1`. From `frontend/`, `npm run dev` starts Vite alone.
+
+### Verify the Rome sample
+
+Load the sample trip, create and confirm its brief, and run research. Check the **Demo data** banner, five itinerary days, and an itemized budget. Reopen the trip from history and verify the same results. The Docker setup runs without provider keys.
 
 ### Run each part separately
 
