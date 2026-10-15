@@ -1,3 +1,4 @@
+from functools import partial
 from typing import List, Optional
 from ...schemas import (
     TripBrief,
@@ -5,6 +6,7 @@ from ...schemas import (
     AgentResultEnvelope,
     AgentStatus,
 )
+from ...services.provider_cache import cached_provider_search
 from .base import FlightProvider
 from .demo import DemoFlightAdapter
 from .duffel import DuffelFlightAdapter
@@ -19,7 +21,7 @@ class FlightAgent:
             self.provider = duffel if duffel.is_configured() else DemoFlightAdapter()
 
     async def execute(self, brief: TripBrief) -> AgentResultEnvelope[List[FlightOption]]:
-        envelope = await self.provider.search_flights(
+        parameters = dict(
             origin=brief.origin,
             destination=brief.destination,
             departure_date=brief.start_date,
@@ -27,6 +29,11 @@ class FlightAgent:
             travellers=brief.travellers_count,
             currency=brief.currency,
         )
+        search = partial(self.provider.search_flights, **parameters)
+        if isinstance(self.provider, DuffelFlightAdapter) and self.provider.is_configured():
+            envelope = await cached_provider_search("duffel", "test" if (self.provider.access_token or "").startswith("duffel_test_") else "live", FlightOption, search, parameters)
+        else:
+            envelope = await search()
 
         if envelope.status != AgentStatus.SUCCESS or not envelope.data:
             return envelope

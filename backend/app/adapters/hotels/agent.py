@@ -1,3 +1,4 @@
+from functools import partial
 from typing import List, Optional
 from ...schemas import (
     TripBrief,
@@ -5,6 +6,7 @@ from ...schemas import (
     AgentResultEnvelope,
     AgentStatus,
 )
+from ...services.provider_cache import cached_provider_search
 from .base import HotelProvider
 from .demo import DemoHotelAdapter
 from .hotelbeds import HotelbedsHotelAdapter
@@ -19,13 +21,18 @@ class HotelAgent:
             self.provider = hotelbeds if hotelbeds.is_configured() else DemoHotelAdapter()
 
     async def execute(self, brief: TripBrief) -> AgentResultEnvelope[List[HotelOption]]:
-        envelope = await self.provider.search_hotels(
+        parameters = dict(
             destination=brief.destination,
             check_in=brief.start_date,
             check_out=brief.end_date,
             guests=brief.travellers_count,
             currency=brief.currency,
         )
+        search = partial(self.provider.search_hotels, **parameters)
+        if isinstance(self.provider, HotelbedsHotelAdapter) and self.provider.is_configured():
+            envelope = await cached_provider_search("hotelbeds", self.provider.environment, HotelOption, search, parameters)
+        else:
+            envelope = await search()
 
         if envelope.status != AgentStatus.SUCCESS or not envelope.data:
             return envelope

@@ -1,3 +1,4 @@
+from functools import partial
 from typing import List, Optional, Set
 from ...schemas import (
     TripBrief,
@@ -5,6 +6,7 @@ from ...schemas import (
     AgentResultEnvelope,
     AgentStatus,
 )
+from ...services.provider_cache import cached_provider_search
 from .base import ActivitiesProvider
 from .demo import DemoActivitiesAdapter
 from .opentripmap import OpenTripMapAdapter
@@ -19,12 +21,17 @@ class ActivitiesAgent:
             self.provider = live if live.is_configured() else DemoActivitiesAdapter()
 
     async def execute(self, brief: TripBrief) -> AgentResultEnvelope[List[ActivityOption]]:
-        envelope = await self.provider.search_activities(
+        parameters = dict(
             destination=brief.destination,
             interests=brief.interests,
             pace=brief.pace,
             currency=brief.currency,
         )
+        search = partial(self.provider.search_activities, **parameters)
+        if isinstance(self.provider, OpenTripMapAdapter) and self.provider.is_configured():
+            envelope = await cached_provider_search("opentripmap", self.provider.provider_name, ActivityOption, search, parameters)
+        else:
+            envelope = await search()
 
         if envelope.status != AgentStatus.SUCCESS or not envelope.data:
             return envelope
