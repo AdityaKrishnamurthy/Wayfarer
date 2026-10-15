@@ -20,7 +20,7 @@ class FlightAgent:
             duffel = DuffelFlightAdapter()
             self.provider = duffel if duffel.is_configured() else DemoFlightAdapter()
 
-    async def execute(self, brief: TripBrief) -> AgentResultEnvelope[List[FlightOption]]:
+    async def execute(self, brief: TripBrief, *, force_refresh: bool = False) -> AgentResultEnvelope[List[FlightOption]]:
         parameters = dict(
             origin=brief.origin,
             destination=brief.destination,
@@ -31,7 +31,10 @@ class FlightAgent:
         )
         search = partial(self.provider.search_flights, **parameters)
         if isinstance(self.provider, DuffelFlightAdapter) and self.provider.is_configured():
-            envelope = await cached_provider_search("duffel", "test" if (self.provider.access_token or "").startswith("duffel_test_") else "live", FlightOption, search, parameters)
+            mode = "test" if (self.provider.access_token or "").startswith("duffel_test_") else "live"
+            envelope = await cached_provider_search(
+                "duffel", mode, FlightOption, search, parameters, force_refresh=force_refresh,
+            )
         else:
             envelope = await search()
 

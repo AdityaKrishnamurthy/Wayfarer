@@ -43,7 +43,7 @@ class TripOrchestrator:
         self.budget_agent = budget_agent or BudgetAgent()
         self.validator = ValidationService()
 
-    async def run(self, trip_id: str) -> TripPlan:
+    async def run(self, trip_id: str, *, force_refresh: bool = False) -> TripPlan:
         plan = self.repo.get_trip(trip_id)
         if not plan:
             raise ValueError(f"Trip {trip_id} not found")
@@ -61,9 +61,10 @@ class TripOrchestrator:
 
         # Step 1: Run research agents concurrently
         logger.info(f"[{correlation_id}] Launching parallel flight, hotel, and activities research")
-        flight_task = asyncio.create_task(self._safe_agent_call("flight", self.flight_agent.execute(plan.brief), RESEARCH_TIMEOUT_S))
-        hotel_task = asyncio.create_task(self._safe_agent_call("hotel", self.hotel_agent.execute(plan.brief), RESEARCH_TIMEOUT_S))
-        act_task = asyncio.create_task(self._safe_agent_call("activities", self.activities_agent.execute(plan.brief), RESEARCH_TIMEOUT_S))
+        refresh = {"force_refresh": True} if force_refresh else {}
+        flight_task = asyncio.create_task(self._safe_agent_call("flight", self.flight_agent.execute(plan.brief, **refresh), RESEARCH_TIMEOUT_S))
+        hotel_task = asyncio.create_task(self._safe_agent_call("hotel", self.hotel_agent.execute(plan.brief, **refresh), RESEARCH_TIMEOUT_S))
+        act_task = asyncio.create_task(self._safe_agent_call("activities", self.activities_agent.execute(plan.brief, **refresh), RESEARCH_TIMEOUT_S))
 
         flight_env, hotel_env, act_env = await asyncio.gather(flight_task, hotel_task, act_task)
 

@@ -50,8 +50,8 @@ export async function confirmTripBrief(tripId: string): Promise<TripPlan> {
   return res.json()
 }
 
-export async function runOrchestration(tripId: string): Promise<TripPlan> {
-  const res = await fetch(`${API_BASE}/trips/${tripId}/run`, {
+export async function runOrchestration(tripId: string, forceRefresh = false): Promise<TripPlan> {
+  const res = await fetch(`${API_BASE}/trips/${tripId}/run${forceRefresh ? "?force_refresh=true" : ""}`, {
     method: 'POST',
   })
   if (!res.ok) {

@@ -20,7 +20,7 @@ class HotelAgent:
             hotelbeds = HotelbedsHotelAdapter()
             self.provider = hotelbeds if hotelbeds.is_configured() else DemoHotelAdapter()
 
-    async def execute(self, brief: TripBrief) -> AgentResultEnvelope[List[HotelOption]]:
+    async def execute(self, brief: TripBrief, *, force_refresh: bool = False) -> AgentResultEnvelope[List[HotelOption]]:
         parameters = dict(
             destination=brief.destination,
             check_in=brief.start_date,
@@ -30,7 +30,9 @@ class HotelAgent:
         )
         search = partial(self.provider.search_hotels, **parameters)
         if isinstance(self.provider, HotelbedsHotelAdapter) and self.provider.is_configured():
-            envelope = await cached_provider_search("hotelbeds", self.provider.environment, HotelOption, search, parameters)
+            envelope = await cached_provider_search(
+                "hotelbeds", self.provider.environment, HotelOption, search, parameters, force_refresh=force_refresh,
+            )
         else:
             envelope = await search()
 

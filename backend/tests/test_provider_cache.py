@@ -59,3 +59,31 @@ def test_repeat_returns_cached_sources_without_provider_call(
     assert all(item.source.freshness == Freshness.CACHED for item in second.data)
     assert all(source.freshness == Freshness.CACHED for source in second.sources)
     assert [source.retrieved_at for source in first.sources] == [source.retrieved_at for source in second.sources]
+
+
+def test_force_refresh_reaches_orchestrator(brief, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import orchestration
+    from app.main import app
+    from app.schemas import TripPlan
+
+    class Orchestrator:
+        run = AsyncMock(return_value=TripPlan(trip_id="cache-test", brief=brief))
+
+    monkeypatch.setattr(orchestration, "get_orchestrator", Orchestrator)
+    response = TestClient(app).post("/api/v1/trips/cache-test/run?force_refresh=true")
+    assert response.status_code == 200
+    Orchestrator.run.assert_awaited_once_with("cache-test", force_refresh=True)
+
+
+def test_readiness_reports_provider_cache_counts(monkeypatch):
+    from collections import Counter
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    monkeypatch.setattr(provider_cache, "_cache_lookups", Counter(hits=3, misses=1))
+    response = TestClient(app).get("/health/readiness")
+    assert response.status_code == 200
+    assert response.json()["provider_cache"] == {
+        "hits": 3, "misses": 1, "hit_rate": 0.75, "quota_calls_saved": 3,
+    }

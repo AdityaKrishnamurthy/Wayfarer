@@ -20,7 +20,7 @@ class ActivitiesAgent:
             live = OpenTripMapAdapter()
             self.provider = live if live.is_configured() else DemoActivitiesAdapter()
 
-    async def execute(self, brief: TripBrief) -> AgentResultEnvelope[List[ActivityOption]]:
+    async def execute(self, brief: TripBrief, *, force_refresh: bool = False) -> AgentResultEnvelope[List[ActivityOption]]:
         parameters = dict(
             destination=brief.destination,
             interests=brief.interests,
@@ -29,7 +29,9 @@ class ActivitiesAgent:
         )
         search = partial(self.provider.search_activities, **parameters)
         if isinstance(self.provider, OpenTripMapAdapter) and self.provider.is_configured():
-            envelope = await cached_provider_search("opentripmap", self.provider.provider_name, ActivityOption, search, parameters)
+            envelope = await cached_provider_search(
+                "opentripmap", self.provider.provider_name, ActivityOption, search, parameters, force_refresh=force_refresh,
+            )
         else:
             envelope = await search()
 

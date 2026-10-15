@@ -176,14 +176,11 @@ async def confirm_trip_brief(
     response_model=TripPlan,
     summary="Trigger multi-agent research and planning orchestration"
 )
-async def run_trip_orchestration(
-    trip_id: str,
-    repo: TripRepository = Depends(get_trip_repository)
-):
+async def run_trip_orchestration(trip_id: str, force_refresh: bool = False):
     from ...orchestration import get_orchestrator
     orchestrator = get_orchestrator()
     try:
-        return await orchestrator.run(trip_id)
+        return await orchestrator.run(trip_id, force_refresh=force_refresh)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

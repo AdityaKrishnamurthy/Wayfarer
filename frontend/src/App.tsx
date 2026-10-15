@@ -215,7 +215,7 @@ export default function App() {
   }
 
   // Confirm brief and execute multi-agent orchestration
-  async function handleConfirmAndRun() {
+  async function handleConfirmAndRun(forceRefresh = false) {
     if (!activePlan) return
     setIsRunningAgents(true)
     setStatusMessage('Deploying specialist research agents in parallel (flights, stays, places)...')
@@ -223,7 +223,7 @@ export default function App() {
       // 1. Confirm brief
       await confirmTripBrief(activePlan.trip_id)
       // 2. Run orchestration
-      const updatedPlan = await runOrchestration(activePlan.trip_id)
+      const updatedPlan = await runOrchestration(activePlan.trip_id, forceRefresh)
       setActivePlan(updatedPlan)
       setStatusMessage('Multi-agent research and synthesis completed successfully!')
       loadSavedTrips()
@@ -667,7 +667,7 @@ export default function App() {
                   {!activePlan.brief.confirmed_by_user ? (
                     <button 
                       className="confirm-button" 
-                      onClick={handleConfirmAndRun}
+                      onClick={() => void handleConfirmAndRun()}
                       disabled={isRunningAgents}
                     >
                       {isRunningAgents ? <RefreshCw size={17} className="spin" /> : <CircleCheck size={17} />}
@@ -676,11 +676,16 @@ export default function App() {
                   ) : (
                     <button 
                       className="secondary-action-btn" 
-                      onClick={handleConfirmAndRun}
+                      onClick={() => void handleConfirmAndRun()}
                       disabled={isRunningAgents}
                     >
                       <RotateCcw size={15} />
                       {isRunningAgents ? 'Re-running...' : 'Re-run research'}
+                    </button>
+                  )}
+                  {activePlan.brief.confirmed_by_user && (
+                    <button className="text-action-btn" onClick={() => void handleConfirmAndRun(true)} disabled={isRunningAgents}>
+                      Refresh live prices
                     </button>
                   )}
                   <button className="text-action-btn" onClick={handleEditBrief}>Edit brief</button>

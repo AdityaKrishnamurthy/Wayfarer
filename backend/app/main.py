@@ -53,6 +53,7 @@ async def health():
 @app.get("/health/readiness", tags=["health"])
 async def readiness():
     from .services.llm import get_llm_service
+    from .services.provider_cache import provider_cache_stats
     from .adapters.flights.duffel import DuffelFlightAdapter
     from .adapters.hotels.hotelbeds import HotelbedsHotelAdapter
     from .adapters.activities.opentripmap import OpenTripMapAdapter
@@ -72,6 +73,7 @@ async def readiness():
         "llm_provider": llm.provider,
         "llm_configured": llm.is_configured(),
         "providers_configured": providers,
+        "provider_cache": provider_cache_stats(),
         "mode": "live_enabled" if (llm.is_configured() or any(providers.values())) else "demo_ready",
     }
 
