@@ -440,7 +440,6 @@ export default function App() {
             <div className="intake-container">
               <section className="welcome-row">
                 <div>
-                  <div className="eyebrow"><span className="eyebrow-line" /> THE TRAVELLER'S FIELD JOURNAL</div>
                   <h1>Plan your next journey<br /><em>with quiet confidence.</em></h1>
                   <p className="welcome-copy">
                     Describe your ideal escape in natural language. Our specialized agents extract your preferences, 
@@ -680,7 +679,6 @@ export default function App() {
               {/* Workspace Header */}
               <div className="workspace-hero">
                 <div className="hero-content">
-                  <span className="eyebrow">ACTIVE EXPEDITION</span>
                   <h2>{activePlan.brief.origin} → {activePlan.brief.destination}</h2>
                   <div className="trip-meta-bar">
                     <span><CalendarDays size={14} /> {activePlan.brief.start_date} to {activePlan.brief.end_date}</span>
@@ -744,7 +742,6 @@ export default function App() {
               <div className="panel agent-hub-panel">
                 <div className="panel-heading">
                   <div>
-                    <span className="section-kicker">MULTI-AGENT COORDINATION HUB</span>
                     <h3>Specialist Research Team</h3>
                   </div>
                   <span className="step-pill">
@@ -1264,7 +1261,6 @@ export default function App() {
             <div className="saved-container">
               <div className="pane-header">
                 <div>
-                  <span className="section-kicker">SAVED ARCHIVE</span>
                   <h2>Your Planned Expeditions</h2>
                 </div>
                 <button className="primary-button-inline" onClick={() => setView('planner')}>

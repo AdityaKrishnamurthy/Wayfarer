@@ -67,7 +67,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .breadcrumb { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 11px; }
 .breadcrumb strong { color: var(--text); font-weight: 600; }
 .top-actions { display: flex; align-items: center; gap: 16px; }
-.preview-label { display: flex; align-items: center; gap: 7px; font-size: 9px; color: var(--text-muted); }
+.preview-label { display: flex; align-items: center; gap: 7px; font-size: 10px; white-space: nowrap; color: var(--text-muted); }
 .preview-label span, .pulse-dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
 .icon-button { width: 35px; height: 35px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text); cursor: pointer; }
 .small-avatar { width: 30px; height: 30px; font-size: 13px; }
@@ -172,8 +172,8 @@ h2 { font: 400 27px/1.15 'DM Serif Display', Georgia, serif; letter-spacing: -.3
 @keyframes spin { 100% { transform: rotate(360deg); } }
 
 .parse-insights { margin-top: 16px; display: grid; gap: 12px; }
-.clarification-callout { background: color-mix(in srgb, var(--warning) 12%, var(--surface)); border-left: 3px solid var(--warning); padding: 12px 16px; border-radius: 4px; font-size: 12px; }
-.assumptions-callout { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); border-left: 3px solid var(--primary); padding: 12px 16px; border-radius: 4px; font-size: 12px; }
+.clarification-callout { background: color-mix(in srgb, var(--warning) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); padding: 12px 16px; border-radius: 8px; font-size: 12px; }
+.assumptions-callout { background: color-mix(in srgb, var(--primary) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent); padding: 12px 16px; border-radius: 8px; font-size: 12px; }
 .callout-title { font-weight: 600; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .parse-insights ul { margin: 0; padding-left: 20px; }
 
@@ -367,7 +367,7 @@ h2 { font: 400 27px/1.15 'DM Serif Display', Georgia, serif; letter-spacing: -.3
   .mobile-brand { display: flex; align-items: center; gap: 7px; font: 20px 'DM Serif Display', serif; }
   .breadcrumb { display: none; }
   .top-actions { gap: 10px; }
-  .preview-label { font-size: 8px; }
+  .preview-label { display: none; }
   .page-wrap { padding: 30px 18px 20px; }
   .welcome-row { min-height: 0; margin-bottom: 22px; }
   .welcome-art { width: 130px; height: 150px; margin-right: -20px; transform: scale(.75); transform-origin: center right; }
