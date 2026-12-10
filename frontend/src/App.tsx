@@ -460,7 +460,6 @@ export default function App() {
               <div className="panel prompt-box-panel">
                 <div className="panel-heading">
                   <div>
-                    <span className="section-kicker">01 / NATURAL LANGUAGE INTAKE</span>
                     <h2>Tell us what you have in mind</h2>
                   </div>
                   <span className="step-pill">AI ASSISTED</span>
@@ -528,7 +527,6 @@ export default function App() {
               }}>
                 <div className="panel-heading">
                   <div>
-                    <span className="section-kicker">02 / STRUCTURED TRIP BRIEF</span>
                     <h2>Review and customize details</h2>
                   </div>
                   <span className="step-pill">EDITABLE BRIEF</span>
