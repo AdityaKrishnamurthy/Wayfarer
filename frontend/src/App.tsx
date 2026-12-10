@@ -107,6 +107,12 @@ export default function App() {
   const [isRunningAgents, setIsRunningAgents] = useState(false)
   const [savedTripsList, setSavedTripsList] = useState<any[]>([])
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  // Confirmations fade on their own; errors stay until dismissed.
+  useEffect(() => {
+    if (!statusMessage || /could not|failed|error/i.test(statusMessage)) return
+    const t = window.setTimeout(() => setStatusMessage(null), 6000)
+    return () => window.clearTimeout(t)
+  }, [statusMessage])
   const [editingTripId, setEditingTripId] = useState<string | null>(null)
   const [isUpdatingSelection, setIsUpdatingSelection] = useState(false)
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null)
@@ -833,10 +839,14 @@ export default function App() {
                 {Object.values(activePlan.agent_envelopes).some((env) => env.warnings.length > 0) && (
                   <div className="validation-bar">
                     <AlertTriangle size={15} />
-                    <span>
-                      <strong>Provider Notes:</strong>{' '}
-                      {Array.from(new Set(Object.values(activePlan.agent_envelopes).flatMap((env) => env.warnings))).join(' · ')}
-                    </span>
+                    <div>
+                      <strong>Provider notes</strong>
+                      <ul className="note-list">
+                        {Array.from(new Set(Object.values(activePlan.agent_envelopes).flatMap((env) => env.warnings))).map((w) => (
+                          <li key={w}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 )}
 
@@ -844,7 +854,12 @@ export default function App() {
                 {activePlan.validation_warnings.length > 0 && (
                   <div className="validation-bar">
                     <AlertTriangle size={15} />
-                    <span><strong>Validation Notes:</strong> {activePlan.validation_warnings.join(' · ')}</span>
+                    <div>
+                      <strong>Validation notes</strong>
+                      <ul className="note-list">
+                        {activePlan.validation_warnings.map((w) => <li key={w}>{w}</li>)}
+                      </ul>
+                    </div>
                   </div>
                 )}
               </div>
