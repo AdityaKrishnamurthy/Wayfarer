@@ -123,7 +123,7 @@ it('loads an editable Rome sample without calling the API', () => {
   fireEvent.click(screen.getByRole('button', { name: /5 days in Rome from Paris/i }))
   expect((screen.getByLabelText(/^destination$/i) as HTMLInputElement).value).toBe('Rome, Italy')
   expect((screen.getByLabelText(/departure origin/i) as HTMLInputElement).value).toBe('Paris, France')
-  expect((screen.getByLabelText(/budget currency/i) as HTMLSelectElement).value).toBe('EUR')
+  expect(screen.getByLabelText(/budget currency/i).textContent).toContain('EUR')
   const start = (screen.getByLabelText(/departure date/i) as HTMLInputElement).valueAsNumber
   const end = (screen.getByLabelText(/return date/i) as HTMLInputElement).valueAsNumber
   expect((end - start) / 86_400_000).toBe(4)
@@ -141,4 +141,15 @@ it.each(['demo', 'live'] as const)('labels placeholder prices only for %s data',
   await screen.findByRole('button', { name: /confirm brief & launch agents/i })
   const banner = screen.queryByText(/demo data .* prices are placeholders/i)
   expect(Boolean(banner)).toBe(freshness === 'demo')
+})
+
+it('picks a travel pace from the dropdown with the keyboard', () => {
+  fireEvent.click(screen.getByRole('button', { name: /5 days in Rome from Paris/i }))
+  const pace = screen.getByLabelText(/travel pace/i)
+  fireEvent.keyDown(pace, { key: 'ArrowDown' })
+  expect(screen.getByRole('listbox')).toBeTruthy()
+  fireEvent.keyDown(pace, { key: 'End' })
+  fireEvent.keyDown(pace, { key: 'Enter' })
+  expect(screen.queryByRole('listbox')).toBeNull()
+  expect(pace.textContent).toContain('Fast-paced')
 })

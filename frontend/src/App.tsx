@@ -24,6 +24,7 @@ import {
   updateSelection,
   deleteTrip,
 } from './api'
+import { Listbox } from './Listbox'
 
 type Theme = 'light' | 'dark'
 type ActiveTab = 'overview' | 'flights' | 'hotels' | 'activities' | 'itinerary' | 'budget'
@@ -568,46 +569,58 @@ export default function App() {
                   </div>
 
                   <div className="field">
-                    <label htmlFor="field-travellers"><span>TRAVELLERS COUNT</span></label>
-                    <div className="input-wrap">
-                      <Compass size={16} />
-                      <select id="field-travellers" value={travellers} onChange={(e) => setTravellers(Number(e.target.value))}>
-                        <option value={1}>1 Solo traveller</option>
-                        <option value={2}>2 Travellers / Couple</option>
-                        <option value={3}>3 Travellers</option>
-                        <option value={4}>4 Travellers / Family</option>
-                        <option value={5}>5+ Group</option>
-                      </select>
-                    </div>
+                    <label id="label-travellers" htmlFor="field-travellers"><span>TRAVELLERS COUNT</span></label>
+                    <Listbox
+                      id="field-travellers"
+                      labelledBy="label-travellers"
+                      icon={<Compass size={16} />}
+                      value={travellers}
+                      onChange={setTravellers}
+                      options={[
+                        { value: 1, label: '1 traveller', hint: 'Solo' },
+                        { value: 2, label: '2 travellers', hint: 'Couple' },
+                        { value: 3, label: '3 travellers' },
+                        { value: 4, label: '4 travellers', hint: 'Family' },
+                        { value: 5, label: '5+ travellers', hint: 'Group' },
+                      ]}
+                    />
                   </div>
 
                   <div className="field">
-                    <label htmlFor="field-pace"><span>TRAVEL PACE</span></label>
-                    <div className="input-wrap">
-                      <Clock size={16} />
-                      <select id="field-pace" value={pace} onChange={(e) => setPace(e.target.value as TravelPace)}>
-                        <option value="relaxed">Relaxed (1-2 activities/day)</option>
-                        <option value="balanced">Balanced (2-3 activities/day)</option>
-                        <option value="fast">Fast-paced (3-4 activities/day)</option>
-                      </select>
-                    </div>
+                    <label id="label-pace" htmlFor="field-pace"><span>TRAVEL PACE</span></label>
+                    <Listbox<TravelPace>
+                      id="field-pace"
+                      labelledBy="label-pace"
+                      icon={<Clock size={16} />}
+                      value={pace}
+                      onChange={setPace}
+                      options={[
+                        { value: 'relaxed', label: 'Relaxed', hint: '1–2 activities a day' },
+                        { value: 'balanced', label: 'Balanced', hint: '2–3 activities a day' },
+                        { value: 'fast', label: 'Fast-paced', hint: '3–4 activities a day' },
+                      ]}
+                    />
                   </div>
 
                   <div className="field">
-                    <label htmlFor="field-currency"><span>BUDGET CURRENCY</span></label>
-                    <div className="input-wrap">
-                      <Tag size={16} />
-                      <select id="field-currency" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
-                        <option value="USD">USD ($)</option>
-                        <option value="EUR">EUR (€)</option>
-                        <option value="GBP">GBP (£)</option>
-                        <option value="INR">INR (₹)</option>
-                        <option value="JPY">JPY (¥)</option>
-                        <option value="AUD">AUD ($)</option>
-                        <option value="CAD">CAD ($)</option>
-                        <option value="SGD">SGD ($)</option>
-                      </select>
-                    </div>
+                    <label id="label-currency" htmlFor="field-currency"><span>BUDGET CURRENCY</span></label>
+                    <Listbox<Currency>
+                      id="field-currency"
+                      labelledBy="label-currency"
+                      icon={<Tag size={16} />}
+                      value={currency}
+                      onChange={setCurrency}
+                      options={[
+                        { value: 'USD', label: 'USD', hint: 'US dollar · $' },
+                        { value: 'EUR', label: 'EUR', hint: 'Euro · €' },
+                        { value: 'GBP', label: 'GBP', hint: 'Pound sterling · £' },
+                        { value: 'INR', label: 'INR', hint: 'Indian rupee · ₹' },
+                        { value: 'JPY', label: 'JPY', hint: 'Japanese yen · ¥' },
+                        { value: 'AUD', label: 'AUD', hint: 'Australian dollar · $' },
+                        { value: 'CAD', label: 'CAD', hint: 'Canadian dollar · $' },
+                        { value: 'SGD', label: 'SGD', hint: 'Singapore dollar · $' },
+                      ]}
+                    />
                   </div>
 
                   <div className="field">
