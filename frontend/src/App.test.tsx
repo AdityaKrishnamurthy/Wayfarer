@@ -98,8 +98,8 @@ it('renders itemized amounts, estimate labels, and a surplus', async () => {
   const table = within(screen.getByRole('table'))
   expect(table.getByText('Estimated')).toBeTruthy()
   expect(table.getByText('Confirmed')).toBeTruthy()
-  expect(table.getByText('$3300.00')).toBeTruthy()
-  expect(table.getByText('+$1200.00')).toBeTruthy()
+  expect(table.getByText('$3,300.00')).toBeTruthy()
+  expect(table.getByText('+$1,200.00')).toBeTruthy()
   expect(screen.getByText('Compare flexible fares.')).toBeTruthy()
 })
 

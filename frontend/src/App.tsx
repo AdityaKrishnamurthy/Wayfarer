@@ -335,6 +335,11 @@ export default function App() {
     }
   }
 
+  // Grouped thousands with two decimals, so €1,558.44 reads like €2,500.
+  function money(amount: number) {
+    return amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  }
+
   function getCurrencySymbol(curr: Currency) {
     switch (curr) {
       case 'USD': return '$'
@@ -896,7 +901,7 @@ export default function App() {
                           </p>
                           <div className="meta-pair">
                             <span>Duration: {Math.floor(activePlan.selected_flights[0].duration_minutes / 60)}h {activePlan.selected_flights[0].duration_minutes % 60}m ({activePlan.selected_flights[0].stops === 0 ? 'Non-stop' : `${activePlan.selected_flights[0].stops} stop`})</span>
-                            <span className="price-tag">{getCurrencySymbol(activePlan.brief.currency)}{activePlan.selected_flights[0].price.toFixed(2)}</span>
+                            <span className="price-tag">{getCurrencySymbol(activePlan.brief.currency)}{money(activePlan.selected_flights[0].price)}</span>
                           </div>
                           <div className="card-foot">
                             <small className="provenance-link">
@@ -925,7 +930,7 @@ export default function App() {
                           <p className="route-detail">{activePlan.selected_hotel.location}</p>
                           <div className="meta-pair">
                             <span>{activePlan.selected_hotel.rating ? `★ ${activePlan.selected_hotel.rating}` : 'Unrated'} · {activePlan.selected_hotel.nights} nights</span>
-                            <span className="price-tag">{getCurrencySymbol(activePlan.brief.currency)}{activePlan.selected_hotel.total_price.toFixed(2)}</span>
+                            <span className="price-tag">{getCurrencySymbol(activePlan.brief.currency)}{money(activePlan.selected_hotel.total_price)}</span>
                           </div>
                           <div className="card-foot">
                             <small className="provenance-link">
@@ -953,13 +958,13 @@ export default function App() {
                             </div>
                             <div>
                               <small>ESTIMATED EXPENDITURE</small>
-                              <strong>{getCurrencySymbol(activePlan.brief.currency)}{activePlan.budget.total_estimated_cost.toFixed(2)}</strong>
+                              <strong>{getCurrencySymbol(activePlan.brief.currency)}{money(activePlan.budget.total_estimated_cost)}</strong>
                             </div>
                             <div>
                               <small>BALANCE VARIANCE</small>
                               <strong className={activePlan.budget.remaining_balance >= 0 ? 'surplus' : 'deficit'}>
                                 {activePlan.budget.remaining_balance >= 0 ? '+' : '-'}
-                                {getCurrencySymbol(activePlan.brief.currency)}{Math.abs(activePlan.budget.remaining_balance).toFixed(2)}
+                                {getCurrencySymbol(activePlan.brief.currency)}{money(Math.abs(activePlan.budget.remaining_balance))}
                               </strong>
                             </div>
                           </div>
@@ -1028,7 +1033,7 @@ export default function App() {
 
                           <div className="card-footer-row">
                             <div className="price-block">
-                              <span className="price">{getCurrencySymbol(flight.currency)}{flight.price.toFixed(2)}</span>
+                              <span className="price">{getCurrencySymbol(flight.currency)}{money(flight.price)}</span>
                               <small>Total for {activePlan.brief.travellers_count} travellers</small>
                             </div>
                             <button 
@@ -1075,7 +1080,7 @@ export default function App() {
                           <div className="hotel-meta">
                             <span className="rating">{hotel.rating ? `★ ${hotel.rating}` : 'Unrated'}</span>
                             <span>{hotel.nights} Nights</span>
-                            <span>{getCurrencySymbol(hotel.currency)}{hotel.price_per_night.toFixed(2)} / night</span>
+                            <span>{getCurrencySymbol(hotel.currency)}{money(hotel.price_per_night)} / night</span>
                           </div>
 
                           <div className="amenities-row">
@@ -1088,7 +1093,7 @@ export default function App() {
 
                           <div className="card-footer-row">
                             <div className="price-block">
-                              <span className="price">{getCurrencySymbol(hotel.currency)}{hotel.total_price.toFixed(2)}</span>
+                              <span className="price">{getCurrencySymbol(hotel.currency)}{money(hotel.total_price)}</span>
                               <small>Full stay total</small>
                             </div>
                             <button 
@@ -1132,7 +1137,7 @@ export default function App() {
                           <span><Clock size={13} /> ~{act.estimated_duration_minutes} mins</span>
                           <span><MapPin size={13} /> {act.location}</span>
                           <strong className="act-cost">
-                            {act.cost_known === false ? 'Price not listed' : act.cost > 0 ? `${getCurrencySymbol(act.currency)}${act.cost.toFixed(2)}` : 'Free Admission'}
+                            {act.cost_known === false ? 'Price not listed' : act.cost > 0 ? `${getCurrencySymbol(act.currency)}${money(act.cost)}` : 'Free Admission'}
                           </strong>
                         </div>
                         <div className="act-tags">
@@ -1169,7 +1174,7 @@ export default function App() {
                               <span className="day-date">{day.date}</span>
                               <h4>{day.title}</h4>
                             </div>
-                            <span className="daily-cost">Est. day spend: {getCurrencySymbol(activePlan.brief.currency)}{day.daily_cost.toFixed(2)}</span>
+                            <span className="daily-cost">Est. day spend: {getCurrencySymbol(activePlan.brief.currency)}{money(day.daily_cost)}</span>
                           </div>
 
                           <div className="slots-timeline">
@@ -1180,7 +1185,7 @@ export default function App() {
                                   <div className="slot-top">
                                     <span className="slot-window">{slot.time_window.toUpperCase()}</span>
                                     {slot.estimated_cost > 0 && (
-                                      <span className="slot-cost">{getCurrencySymbol(activePlan.brief.currency)}{slot.estimated_cost.toFixed(2)}</span>
+                                      <span className="slot-cost">{getCurrencySymbol(activePlan.brief.currency)}{money(slot.estimated_cost)}</span>
                                     )}
                                   </div>
                                   <strong>{slot.title}</strong>
@@ -1236,7 +1241,7 @@ export default function App() {
                                   </span>
                                 </td>
                                 <td style={{ textAlign: 'right', fontWeight: 600 }}>
-                                  {getCurrencySymbol(item.currency)}{item.amount.toFixed(2)}
+                                  {getCurrencySymbol(item.currency)}{money(item.amount)}
                                 </td>
                               </tr>
                             ))}
@@ -1245,20 +1250,20 @@ export default function App() {
                             <tr>
                               <td colSpan={3}><strong>Subtotal & Contingency Allowance</strong></td>
                               <td style={{ textAlign: 'right', fontWeight: 700 }}>
-                                {getCurrencySymbol(activePlan.budget.currency)}{activePlan.budget.total_estimated_cost.toFixed(2)}
+                                {getCurrencySymbol(activePlan.budget.currency)}{money(activePlan.budget.total_estimated_cost)}
                               </td>
                             </tr>
                             <tr>
                               <td colSpan={3}>Target Trip Budget</td>
                               <td style={{ textAlign: 'right' }}>
-                                {getCurrencySymbol(activePlan.budget.currency)}{activePlan.budget.total_budget.toFixed(2)}
+                                {getCurrencySymbol(activePlan.budget.currency)}{money(activePlan.budget.total_budget)}
                               </td>
                             </tr>
                             <tr className={activePlan.budget.remaining_balance >= 0 ? 'surplus-row' : 'deficit-row'}>
                               <td colSpan={3}><strong>Net Variance (Remaining Balance)</strong></td>
                               <td style={{ textAlign: 'right', fontWeight: 700 }}>
                                 {activePlan.budget.remaining_balance >= 0 ? '+' : ''}
-                                {getCurrencySymbol(activePlan.budget.currency)}{activePlan.budget.remaining_balance.toFixed(2)}
+                                {getCurrencySymbol(activePlan.budget.currency)}{money(activePlan.budget.remaining_balance)}
                               </td>
                             </tr>
                           </tfoot>
