@@ -52,3 +52,16 @@ Render can sleep; SQLite trip/cache storage is ephemeral and shared by visitors.
   provenance, secret redaction, tax-inclusive totals, and provider selection.
 - Refresh bypasses the app cache; SerpApi can still serve its own cached search
   (up to one hour). Original provider timestamps are retained when supplied.
+- Hosted verification passed on commit `16b31a6` (implementation `97c1cb8`).
+  Render deploy `dep-dcl97n3bc2fs73b29esg` is live; Vercel deployment
+  `dpl_7E7uwb7b3E79QzadDP6As87JzwYw` is Ready at the public frontend alias.
+- Hosted API: readiness 200, create 201, confirm/run/reload/repeat 200. The saved
+  sample returned 10 SerpApi flights, 10 SerpApi hotels, five itinerary days, and
+  an exactly reconciled EUR 685.80 budget estimate. A repeat used cached sources.
+- Hosted browser: sample → create → confirm → completed research; 10 flights,
+  10 hotels, five demo activities, five itinerary days. Provider links, warnings,
+  and the mixed-data banner appeared correctly. Different destination wording
+  can return different hotel inventory and totals.
+- [GitHub CI](https://github.com/AdityaKrishnamurthy/Wayfarer/actions/runs/51092839457)
+  passed both backend and frontend jobs. One existing Starlette/AnyIO deprecation
+  warning remains; no deployment or live-provider failure remains unresolved.
