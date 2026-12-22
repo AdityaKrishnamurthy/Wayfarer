@@ -1,6 +1,7 @@
 # Wayfarer
 
 [![CI](https://github.com/AdityaKrishnamurthy/Wayfarer/actions/workflows/ci.yml/badge.svg)](https://github.com/AdityaKrishnamurthy/Wayfarer/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/demo-live-245B4A)](https://wayfarer-swart-iota.vercel.app/)
 
 A budget-aware, multi-agent travel planning assistant. Describe a trip in plain language. Wayfarer then confirms the brief with you, researches flights, stays and things to do in parallel, builds a day-by-day itinerary and works out a deterministic budget. Every result shows where it came from.
 
@@ -12,7 +13,30 @@ Built with **React + TypeScript + Vite** (frontend) and **FastAPI + Python** (ba
 
 ## Hosted demo
 
-The live URL and 30-second walkthrough will be added after deployment. The demo opens with a five-day Paris-to-Rome sample. Create the brief, confirm it, and open the itinerary and budget after the research agents finish.
+**[Open Wayfarer](https://wayfarer-swart-iota.vercel.app/)** · **[API health](https://wayfarer-api-xmo1.onrender.com/health)**
+
+### Try It Out
+
+1. Click **Try: 5 days in Rome from Paris** to load a complete sample.
+2. Click **Parse with AI** to try the configured Groq preference parser, then review the details.
+3. Create the brief and click **Confirm brief & launch agents**.
+4. Open **Daily Itinerary** and **Budget Engine**, or compare flight and accommodation options.
+
+Groq handles preference parsing. Flight, hotel, and activity credentials are not
+configured, so those results are clearly labelled **Demo data — prices are placeholders**.
+The API runs on Render Free and can take about a minute to wake after inactivity.
+Saved demo trips use temporary SQLite storage and reset on restart or redeploy;
+use sample details because the demo archive is shared.
+
+### Screenshots
+
+**Trip intake and editable brief**
+
+![Wayfarer trip intake](docs/screenshots/overview.jpg)
+
+**Completed sample trip and budget breakdown**
+
+![Wayfarer completed trip budget](docs/screenshots/detail.jpg)
 
 <!-- Walkthrough GIF placeholder: sample brief, confirmation, parallel agent statuses, five-day itinerary, and itemized budget. -->
 
@@ -20,7 +44,7 @@ The live URL and 30-second walkthrough will be added after deployment. The demo 
 
 1. In Render, create a Blueprint from this repository and select `main`. The Blueprint configures a free Python web service with root `backend`, `pip install -r requirements.txt`, a single Uvicorn worker, and `/health` as the health check. Enter the eventual Vercel production URL in `CORS_ORIGINS`, with no trailing slash. If the URL changes, update this value and redeploy the backend.
 2. In Vercel, import the repository with root `frontend`, the Vite preset, Node.js 24, build command `npm run build`, and output directory `dist`. Set Production `VITE_API_BASE` to the Render HTTPS URL followed by `/api/v1` and deploy.
-3. Leave the provider keys unset for a demo that uses fixtures. Check `/health` on the Render URL, then run the Rome sample in the hosted frontend and confirm that the price banner is visible and that itinerary and budget render. Add the hosted frontend URL to this README and the GitHub Website field.
+3. Leave travel-provider keys unset for fixture research. Optional server-side `LLM_API_KEY` (Groq), `LLM_PROVIDER=groq`, and `LLM_MODEL=openai/gpt-oss-120b` enable natural-language parsing. Check `/health`, run the Rome sample, and verify the demo-price banner, itinerary, and budget.
 
 The Render free filesystem is ephemeral. The SQLite trip and cache data reset after a restart, spin-down, or redeploy. The demo uses a shared trip archive, so use sample trip details. The production limiter allows 10 research runs and 10 preference parses per IP per hour with one backend worker.
 
