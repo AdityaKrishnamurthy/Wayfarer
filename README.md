@@ -15,6 +15,19 @@ Built with **React + TypeScript + Vite** (frontend) and **FastAPI + Python** (ba
 
 **[Open Wayfarer](https://wayfarer-swart-iota.vercel.app/)** · **[API health](https://wayfarer-api-xmo1.onrender.com/health)**
 
+### Integrations running in the hosted app
+
+| Integration | What it does | Hosted status |
+|---|---|---|
+| Groq (`openai/gpt-oss-120b`) | Parses natural-language travel requests into an editable brief | Configured and verified |
+| SerpApi Google Flights + Flights Autocomplete | Resolves cities to airport search locations and retrieves flight fares for the requested dates and party | Configured and verified |
+| SerpApi Google Hotels | Retrieves stays, guest ratings, amenities, and total stay prices; uses tax-inclusive totals when supplied | Configured and verified |
+| OpenTripMap | Optional activity/place research | Not configured; activities use labelled demo data |
+
+Duffel and Hotelbeds remain available as alternative adapters. SerpApi takes
+precedence when its key is configured. Flights and hotels show their own live or
+cached status; demo activities retain explicit placeholder-price labels.
+
 ### Try It Out
 
 1. Click **Try: 5 days in Rome from Paris** to load a complete sample.
@@ -47,7 +60,7 @@ use sample details because the demo archive is shared.
 
 1. In Render, create a Blueprint from this repository and select `main`. The Blueprint configures a free Python web service with root `backend`, `pip install -r requirements.txt`, a single Uvicorn worker, and `/health` as the health check. Enter the eventual Vercel production URL in `CORS_ORIGINS`, with no trailing slash. If the URL changes, update this value and redeploy the backend.
 2. In Vercel, import the repository with root `frontend`, the Vite preset, Node.js 24, build command `npm run build`, and output directory `dist`. Set Production `VITE_API_BASE` to the Render HTTPS URL followed by `/api/v1` and deploy.
-3. Leave travel-provider keys unset for fixture research. Optional server-side `LLM_API_KEY` (Groq), `LLM_PROVIDER=groq`, and `LLM_MODEL=openai/gpt-oss-120b` enable natural-language parsing. Check `/health`, run the Rome sample, and verify the demo-price banner, itinerary, and budget.
+3. Set server-side `SERPAPI_API_KEY` on Render for Google Flights and Hotels searches. Set `LLM_API_KEY` (Groq), `LLM_PROVIDER=groq`, and `LLM_MODEL=openai/gpt-oss-120b` for natural-language parsing. Leave provider keys unset only when you want fixture research. Never put these secrets in Vite variables. Check `/health/readiness`, run the Rome sample, and verify the provider labels, itinerary, and budget.
 
 The Render free filesystem is ephemeral. The SQLite trip and cache data reset after a restart, spin-down, or redeploy. The demo uses a shared trip archive, so use sample trip details. The production limiter allows 10 research runs and 10 preference parses per IP per hour with one backend worker.
 
@@ -71,6 +84,10 @@ The Render free filesystem is ephemeral. The SQLite trip and cache data reset af
 - **Natural-language intake**: "5 days in Rome from Paris in May, 2 adults, €2,500, food and history". It is parsed into a structured brief with clarifying questions and stated assumptions. It uses Groq when configured and falls back to a deterministic parser otherwise.
 - **Human confirmation gate**: no research runs until you confirm the brief.
 - **Parallel research agents** for flights, accommodation and activities, with explainable ranking.
+- **Real flight and hotel search** through SerpApi's Google Flights, Flights Autocomplete, and Google Hotels APIs, with party/date/currency parameters and public source links.
+- **Validated pricing**: group flight fares are not multiplied again, hotel totals cover the requested stay, and incomplete prices or currency mismatches are rejected. Provider notes disclose taxes, local flight times, and return-leg limitations.
+- **Quota-aware caching**: SQLite caches flight and hotel results, preserves source timestamps, and marks cache hits. Refresh bypasses the app cache; upstream SerpApi caching may still apply.
+- **Visible provider failures**: authentication, quota, timeout, and malformed-response failures never silently become demo prices. API keys stay on the backend and are redacted from HTTP-client logs.
 - **Day-by-day itinerary** paced to your travel style (relaxed, balanced, fast).
 - **Deterministic budget**: `Decimal` arithmetic in code, with contingency, budget status and trade-off suggestions. No LLM arithmetic.
 - **Change your picks**: choose a different flight or hotel and the itinerary and budget are recalculated and saved.
@@ -93,7 +110,8 @@ Trip brief ── user confirms ──┐
             ┌──────── Orchestrator ────────┐
             ▼               ▼              ▼
      Flight agent     Stay agent     Local explorer      (run in parallel,
-       (Duffel)      (Hotelbeds)     (OpenTripMap)        partial failures tolerated)
+     (SerpApi /      (SerpApi /     (OpenTripMap /       partial failures tolerated)
+       Duffel)       Hotelbeds)       demo)
             └───────────────┬──────────────┘
                             ▼
                     Itinerary agent
@@ -201,6 +219,7 @@ come from the provider, and flight timestamps remain local without invented offs
 | Provider | Sign up | Free access | Result label |
 |---|---|---|---|
 | Groq | <https://console.groq.com> | Free tier | n/a (parsing only) |
+| SerpApi (Google Flights, Flights Autocomplete, Google Hotels) | <https://serpapi.com/users/sign_up> | Free account: 250 searches/month shared across engines | `live` or `cached`; verify final price and availability |
 | Duffel (flights) | <https://app.duffel.com/join> | Test token returns the sandbox airline "Duffel Airways" | `demo` (test token), `live` (live token) |
 | Hotelbeds (hotels) | <https://developer.hotelbeds.com/register/> | Evaluation key, 50 requests/day | `estimated` (evaluation), `live` (`HOTELBEDS_ENV=live`) |
 | OpenTripMap (activities) | <https://opentripmap.io/product> | Free API key | `live` (no admission prices) |
@@ -209,7 +228,7 @@ come from the provider, and flight timestamps remain local without invented offs
 
 ## Data honesty
 
-- **Freshness labels** on every result: `live` (provider confirmed), `estimated` (real source, indicative price), `cached`, or `demo` (sample data).
+- **Freshness labels** on every result: `live` (fresh provider response, not a booking or availability guarantee), `estimated` (real source, indicative price), `cached`, or `demo` (sample data).
 - **Demo data is generic and fictional**: carriers such as "Demo Air", hotels named after your destination, no real brands, no invented airport codes. Demo prices are placeholders, not quotes or currency conversions.
 - **No silent fallback**: if a configured provider fails, the agent reports the failure. It never swaps in demo data quietly.
 - **No currency conversion**: offers priced in a currency other than the trip currency are excluded, with a note explaining why.
@@ -218,7 +237,7 @@ come from the provider, and flight timestamps remain local without invented offs
 
 ## API
 
-Interactive docs: <http://localhost:8000/docs>
+Interactive docs: [hosted API](https://wayfarer-api-xmo1.onrender.com/docs) · <http://localhost:8000/docs>
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -238,13 +257,23 @@ Interactive docs: <http://localhost:8000/docs>
 ```powershell
 # Backend: provider calls mocked; uses a temporary database
 cd backend
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python -m pytest
+.\.venv\Scripts\python -m ruff check .
 
-# Frontend: type check and production build
-cd frontend
+# Frontend: type check, tests and production build
+cd ../frontend
 npm run lint
+npm test
 npm run build
 ```
+
+Deployment verification: **87 backend tests**, **12 frontend tests**, Ruff,
+TypeScript, and the production build passed. Hosted browser and API checks
+completed a five-day sample with **10 flight options and 10 hotel options**,
+verified saved results and cached repeat searches, and reconciled the budget.
+See the [deployment verification record](docs/deployment.md) and
+[successful CI run](https://github.com/AdityaKrishnamurthy/Wayfarer/actions/runs/51092839457).
 
 ## Project structure
 
@@ -269,7 +298,8 @@ Further reading: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/AGENT_CO
 
 ## Known limitations
 
-- Live provider integrations are tested against mocked responses. Some request details (Duffel place lookup, Hotelbeds location search fields) should be confirmed on first use with real keys. See `docs/PROVIDER_STRATEGY.md`.
+- SerpApi flight/hotel adapters have both mocked-response tests and successful real hosted searches. The optional Duffel and Hotelbeds adapters still need first-use checks with your own credentials. See `docs/PROVIDER_STRATEGY.md`.
+- SerpApi search prices can change. Round-trip flight listings display outbound segments; select and verify the return leg at the source. Activities remain demo data in the hosted deployment.
 - No currency conversion, so mismatched-currency offers are hidden.
 - Provider results use a SQLite cache. Defaults are 15 minutes for flights, 60 minutes for stays, and 24 hours for activities. Cached sources retain their original retrieval time. **Refresh live prices** bypasses the cache and may consume provider quota.
-- The one-command launcher is Windows-only. On other systems, start the two parts separately.
+- SerpApi's free quota is shared across flight, hotel, and autocomplete searches. Quota exhaustion is reported as a provider failure. Free Render can sleep, and its shared SQLite trip/cache data is ephemeral.
