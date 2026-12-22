@@ -25,7 +25,12 @@ items: EUR 1,634.04 estimated cost, EUR 2,500 budget, EUR 865.96 balance.
 
 ## Missing optional credentials
 
-Add these to `backend/.env`, test them, and sync them to Render to enable live
+SerpApi is now configured locally and on Render for Google Flights/Hotels search
+listings. It takes precedence over the alternative Duffel and Hotelbeds adapters.
+Activities still use explicit demo data unless OpenTripMap is configured. Free
+SerpApi quotas apply; cache hits save requests. No paid plan was enabled.
+
+Add these to `backend/.env`, test them, and sync them to Render to enable alternative
 travel integrations: `DUFFEL_ACCESS_TOKEN`, `HOTELBEDS_API_KEY`,
 `HOTELBEDS_SECRET`, and `ACTIVITIES_API_KEY` (`ACTIVITIES_PROVIDER=opentripmap`).
 Hotelbeds evaluation keys use `HOTELBEDS_ENV=test`; those results are not live quotes.
@@ -33,3 +38,17 @@ Hotelbeds evaluation keys use `HOTELBEDS_ENV=test`; those results are not live q
 The app remains usable without travel-provider credentials. Its existing
 deterministic preference parser is the fallback if Groq is unavailable. Free
 Render can sleep; SQLite trip/cache storage is ephemeral and shared by visitors.
+
+## SerpApi verification
+
+- Backend: `python -m pytest -q` — 87 passed; `ruff check .` — all checks passed.
+- Frontend: TypeScript passed; Vitest — 12 passed; `npm run build` passed.
+- Real adapter calls: flight researcher success, 10 options; stay researcher
+  success, 10 options. Paris to Rome, January 21–25, 2027, two adults, EUR.
+- First returned group flight price: EUR 163. First returned four-night hotel
+  total including listed taxes/fees: EUR 451. These are search-time observations,
+  not guarantees. Group flight pricing was checked with one- and two-adult searches.
+- Tests cover quota/auth errors, malformed listings, currency rejection, cache
+  provenance, secret redaction, tax-inclusive totals, and provider selection.
+- Refresh bypasses the app cache; SerpApi can still serve its own cached search
+  (up to one hour). Original provider timestamps are retained when supplied.

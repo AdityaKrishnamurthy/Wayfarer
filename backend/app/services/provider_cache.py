@@ -15,6 +15,8 @@ from ..schemas import ActivityOption, AgentResultEnvelope, AgentStatus, FlightOp
 
 
 PROVIDER_TTLS = {
+    "serpapi_flights": ("FLIGHT_CACHE_TTL_SECONDS", 900),
+    "serpapi_hotels": ("HOTEL_CACHE_TTL_SECONDS", 3600),
     "duffel": ("FLIGHT_CACHE_TTL_SECONDS", 900),
     "hotelbeds": ("HOTEL_CACHE_TTL_SECONDS", 3600),
     "opentripmap": ("ACTIVITY_CACHE_TTL_SECONDS", 86400),

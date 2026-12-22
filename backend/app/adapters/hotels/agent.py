@@ -10,6 +10,7 @@ from ...services.provider_cache import cached_provider_search
 from .base import HotelProvider
 from .demo import DemoHotelAdapter
 from .hotelbeds import HotelbedsHotelAdapter
+from .serpapi import SerpApiHotelAdapter
 
 
 class HotelAgent:
@@ -18,7 +19,8 @@ class HotelAgent:
             self.provider = provider
         else:
             hotelbeds = HotelbedsHotelAdapter()
-            self.provider = hotelbeds if hotelbeds.is_configured() else DemoHotelAdapter()
+            serpapi = SerpApiHotelAdapter()
+            self.provider = serpapi if serpapi.is_configured() else (hotelbeds if hotelbeds.is_configured() else DemoHotelAdapter())
 
     async def execute(self, brief: TripBrief, *, force_refresh: bool = False) -> AgentResultEnvelope[List[HotelOption]]:
         parameters = dict(
@@ -29,7 +31,11 @@ class HotelAgent:
             currency=brief.currency,
         )
         search = partial(self.provider.search_hotels, **parameters)
-        if isinstance(self.provider, HotelbedsHotelAdapter) and self.provider.is_configured():
+        if isinstance(self.provider, SerpApiHotelAdapter) and self.provider.is_configured():
+            envelope = await cached_provider_search(
+                "serpapi_hotels", "search", HotelOption, search, parameters, force_refresh=force_refresh,
+            )
+        elif isinstance(self.provider, HotelbedsHotelAdapter) and self.provider.is_configured():
             envelope = await cached_provider_search(
                 "hotelbeds", self.provider.environment, HotelOption, search, parameters, force_refresh=force_refresh,
             )

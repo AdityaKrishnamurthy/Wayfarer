@@ -57,9 +57,12 @@ async def readiness():
     from .adapters.flights.duffel import DuffelFlightAdapter
     from .adapters.hotels.hotelbeds import HotelbedsHotelAdapter
     from .adapters.activities.opentripmap import OpenTripMapAdapter
+    from .adapters.serpapi import SerpApiSearch
 
     llm = get_llm_service()
     providers = {
+        "flights_serpapi": SerpApiSearch().is_configured(),
+        "hotels_serpapi": SerpApiSearch().is_configured(),
         "flights_duffel": DuffelFlightAdapter().is_configured(),
         "hotels_hotelbeds": HotelbedsHotelAdapter().is_configured(),
         "activities_opentripmap": OpenTripMapAdapter().is_configured(),

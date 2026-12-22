@@ -742,7 +742,7 @@ export default function App() {
               {hasDemoData && (
                 <section className="gate-notice-panel" aria-label="Demo data">
                   <AlertTriangle size={24} aria-hidden="true" />
-                  <strong>Demo data &mdash; prices are placeholders</strong>
+                  <strong>Demo data &mdash; prices are placeholders only for results marked Demo</strong>
                 </section>
               )}
 

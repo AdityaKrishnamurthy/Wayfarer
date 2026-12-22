@@ -7,6 +7,8 @@ import pytest
 from app.adapters.activities import ActivitiesAgent, DemoActivitiesAdapter, OpenTripMapAdapter
 from app.adapters.flights import DemoFlightAdapter, DuffelFlightAdapter, FlightAgent
 from app.adapters.hotels import DemoHotelAdapter, HotelAgent, HotelbedsHotelAdapter
+from app.adapters.flights.serpapi import SerpApiFlightAdapter
+from app.adapters.hotels.serpapi import SerpApiHotelAdapter
 from app.db import TripRepository
 from app.schemas import Currency, Freshness, TravelPace, TripBrief
 from app.services import provider_cache
@@ -31,6 +33,8 @@ def cache_db(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize(("adapter", "demo", "agent", "method"), [
+    (SerpApiFlightAdapter, DemoFlightAdapter, FlightAgent, "search_flights"),
+    (SerpApiHotelAdapter, DemoHotelAdapter, HotelAgent, "search_hotels"),
     (DuffelFlightAdapter, DemoFlightAdapter, FlightAgent, "search_flights"),
     (HotelbedsHotelAdapter, DemoHotelAdapter, HotelAgent, "search_hotels"),
     (OpenTripMapAdapter, DemoActivitiesAdapter, ActivitiesAgent, "search_activities"),

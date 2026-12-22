@@ -10,6 +10,7 @@ from ...services.provider_cache import cached_provider_search
 from .base import FlightProvider
 from .demo import DemoFlightAdapter
 from .duffel import DuffelFlightAdapter
+from .serpapi import SerpApiFlightAdapter
 
 
 class FlightAgent:
@@ -18,7 +19,8 @@ class FlightAgent:
             self.provider = provider
         else:
             duffel = DuffelFlightAdapter()
-            self.provider = duffel if duffel.is_configured() else DemoFlightAdapter()
+            serpapi = SerpApiFlightAdapter()
+            self.provider = serpapi if serpapi.is_configured() else (duffel if duffel.is_configured() else DemoFlightAdapter())
 
     async def execute(self, brief: TripBrief, *, force_refresh: bool = False) -> AgentResultEnvelope[List[FlightOption]]:
         parameters = dict(
@@ -30,7 +32,11 @@ class FlightAgent:
             currency=brief.currency,
         )
         search = partial(self.provider.search_flights, **parameters)
-        if isinstance(self.provider, DuffelFlightAdapter) and self.provider.is_configured():
+        if isinstance(self.provider, SerpApiFlightAdapter) and self.provider.is_configured():
+            envelope = await cached_provider_search(
+                "serpapi_flights", "search", FlightOption, search, parameters, force_refresh=force_refresh,
+            )
+        elif isinstance(self.provider, DuffelFlightAdapter) and self.provider.is_configured():
             mode = "test" if (self.provider.access_token or "").startswith("duffel_test_") else "live"
             envelope = await cached_provider_search(
                 "duffel", mode, FlightOption, search, parameters, force_refresh=force_refresh,
