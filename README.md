@@ -22,8 +22,11 @@ Built with **React + TypeScript + Vite** (frontend) and **FastAPI + Python** (ba
 3. Create the brief and click **Confirm brief & launch agents**.
 4. Open **Daily Itinerary** and **Budget Engine**, or compare flight and accommodation options.
 
-Groq handles preference parsing. Flight, hotel, and activity credentials are not
-configured, so those results are clearly labelled **Demo data — prices are placeholders**.
+Groq handles preference parsing. SerpApi supplies Google Flights and Google Hotels
+search listings with prices for the requested party and dates. Search prices are
+indicative, can change, and must be verified with the airline or hotel. Round-trip
+flight listings display outbound segments; select and verify the return leg at the
+source. Activities still use clearly labelled **Demo** data with placeholder costs.
 The API runs on Render Free and can take about a minute to wake after inactivity.
 Saved demo trips use temporary SQLite storage and reset on restart or redeploy;
 use sample details because the demo archive is shared.
@@ -103,8 +106,8 @@ Trip brief ── user confirms ──┐
 | Agent | Code | Live provider | Without credentials |
 |---|---|---|---|
 | Preference analyst | `backend/app/services/preference_parser.py` | Groq | Rule-based parser |
-| Flight researcher | `backend/app/adapters/flights/` | Duffel | Labelled demo data |
-| Stay researcher | `backend/app/adapters/hotels/` | Hotelbeds (+ OpenStreetMap Nominatim geocoding) | Labelled demo data |
+| Flight researcher | `backend/app/adapters/flights/` | SerpApi Google Flights, or Duffel | Labelled demo data |
+| Stay researcher | `backend/app/adapters/hotels/` | SerpApi Google Hotels, or Hotelbeds | Labelled demo data |
 | Local explorer | `backend/app/adapters/activities/` | OpenTripMap | Labelled demo data |
 | Itinerary architect | `backend/app/adapters/itinerary/` | n/a | n/a |
 | Budget engine | `backend/app/adapters/budget/` | n/a | n/a |
@@ -174,6 +177,7 @@ Copy `.env.example` to `backend/.env` and fill in what you have. Every key is op
 | `DATABASE_URL` | SQLite location, default `sqlite:///./wayfarer.db` |
 | `CORS_ORIGINS` | Allowed frontend origin, default `http://localhost:5173` |
 | `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL` | Groq natural-language parsing |
+| `SERPAPI_API_KEY` | Google Flights and Hotels search listings; takes precedence over Duffel/Hotelbeds |
 | `DUFFEL_ACCESS_TOKEN` | Duffel flight search |
 | `HOTELBEDS_API_KEY`, `HOTELBEDS_SECRET`, `HOTELBEDS_ENV` | Hotelbeds hotel search (`test` or `live`) |
 | `ACTIVITIES_PROVIDER`, `ACTIVITIES_API_KEY` | OpenTripMap places |
@@ -183,6 +187,16 @@ Set `FLIGHT_CACHE_TTL_SECONDS`, `HOTEL_CACHE_TTL_SECONDS`, or `ACTIVITY_CACHE_TT
 The frontend calls `http://localhost:8000/api/v1` by default. To point it elsewhere, set `VITE_API_BASE` in `frontend/.env` (see `frontend/.env.example`).
 
 ### Getting provider keys
+
+SerpApi: create a [free account](https://serpapi.com/users/sign_up), set
+`SERPAPI_API_KEY` in `backend/.env` and your backend host, and restart. The free
+account currently includes 250 searches/month, shared between engines. Each new
+flight search can use two city-autocomplete requests plus one fare request; hotel
+search uses one request. Repeated searches use the app cache and SerpApi cache.
+Quota/authentication errors stay visible and never silently switch to demo prices.
+Do not put this key in Vite environment variables. Hotels without a total stay
+price are omitted; tax inclusion is disclosed in provider notes. Guest ratings
+come from the provider, and flight timestamps remain local without invented offsets.
 
 | Provider | Sign up | Free access | Result label |
 |---|---|---|---|
